@@ -24,8 +24,9 @@
         <li class="is-current"><a class="nav-link" href="products.html" aria-current="page">Products</a></li>
         <li><a class="nav-link" href="technology.html">Technology</a></li>
         <li><a class="nav-link" href="articles.html">Articles</a></li>
+        <li><a class="nav-link" href="team.html">Team</a></li>
       </ul>
-      <a class="nav-link nav-cta" href="contact.html">Contact</a>
+      <a class="nav-link nav-cta" href="mailto:info@replicam.bio">Contact us</a>
       <button class="nav-toggle" type="button" aria-label="Menu" aria-controls="nav-links" aria-expanded="false"><span></span></button>
     </nav>
   </div>
@@ -47,75 +48,66 @@
   </section>
 
   <!-- Intro -->
-  <section class="section">
+  <section class="section section-tight-b">
     <div class="wrap split reveal">
       <div><span class="eyebrow">What we offer</span></div>
-      <p class="lead">Our organoid platform, ready to order: brain organoids from the cell lines your research needs, and the cryo fluid we optimised for organoids. <span class="soft">Built to arrive ready, not to start from scratch.</span></p>
+      <p class="lead">Our organoid platform, ready to order: brain organoids from the cell lines your research needs, the cryo fluid we optimised for organoids, and the AI-native computational models that come with them. <span class="soft">Arrives ready to use, with no expertise needed: only standard lab equipment and step-by-step protocols.</span></p>
     </div>
   </section>
 
-  <!-- Product 01 -->
-  <section class="panel dark product" id="organoids" aria-labelledby="pr1">
-    <div class="panel-media"><img src="assets/img/product-organoids.jpg" alt="Brain organoid cluster, cell nuclei glowing cyan on black" width="1184" height="1184" loading="lazy"></div>
-    <div class="panel-content">
-      <div class="wrap hero-row panel-row">
-        <div><span class="eyebrow is-cryo">Product · 01</span><h2 class="panel-title" id="pr1">Brain organoids<br>from different<br>cell lines.</h2></div>
-        <div class="panel-card">
+  <!-- Offerings: three pillars -->
+  <section class="section section-tight-t" id="offerings">
+    <div class="wrap">
+      <div class="grid grid-3 pillars">
+        <article class="pillar reveal" id="organoids">
+          <span class="pillar-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="19" r="4" fill="currentColor"/><circle cx="29" cy="17" r="3" fill="currentColor"/><circle cx="30" cy="29" r="4.5" fill="currentColor"/><circle cx="19" cy="31" r="3" fill="currentColor"/></svg></span>
+          <span class="eyebrow">01</span>
+          <h2 class="pillar-title">Brain organoids from many cell lines.</h2>
           <p>Multi-region brain and CNS organoids grown on Brain OPTIMA™ from the cell lines you choose, including custom lines for personalised models. Cryopreserved and shipped ready for your assays.</p>
-          <ul class="spec-list">
+          <ul class="spec-list is-light">
             <li><strong>&gt;5×</strong> larger healthy neural tissue than existing offerings</li>
             <li><strong>&gt;90%</strong> long-term viability, no necrotic core</li>
             <li><strong>&lt;1 hr</strong> from cryo to assay-ready</li>
           </ul>
-          <a class="btn btn-blush btn-block" href="contact.html">Request organoids</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Product 02 -->
-  <section class="section" id="cryo-fluid" style="padding-top:clamp(72px,9vw,120px)">
-    <div class="wrap">
-      <article class="feature reveal" style="border-top:0; padding-top:0">
-        <div class="feature-text">
-          <span class="eyebrow">Product · 02</span>
-          <h2 class="h2" style="margin-top:18px; font-size:clamp(40px,4.6vw,64px)">Organoid-optimised <strong>cryo fluid.</strong></h2>
+          <a class="btn btn-blush" href="mailto:info@replicam.bio?subject=Brain%20organoids%20request">Request organoids</a>
+        </article>
+        <article class="pillar reveal" id="cryo-fluid">
+          <span class="pillar-icon is-cryo"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M24 6v36M8.4 15l31.2 18M8.4 33l31.2-18"/><path d="M19 9l5 4 5-4M19 39l5-4 5 4M9 21l6-1-1-6M39 27l-6 1 1 6M9 27l6 1-1 6M39 21l-6-1 1-6"/></svg></span>
+          <span class="eyebrow is-cryo">02</span>
+          <h2 class="pillar-title">Organoid-optimised cryo fluid.</h2>
           <p>A cryopreservation fluid formulated for organoids and other large 3D tissue models rather than single cells, so you can freeze and bank your own models.</p>
           <ul class="spec-list is-light">
             <li>Formulated for large, multi-cellular 3D tissue</li>
-            <li>Developed from our research on cryopreserving complex tissue models</li>
+            <li>Developed from our research on cryopreserving complex tissue models (<a href="https://www.nature.com/articles/s44222-024-00261-7">Nature ↗</a>)</li>
             <li>Suited to standard cold-chain storage and shipping</li>
           </ul>
-          <div class="src">
-            <a class="btn btn-ink" href="contact.html">Request cryo fluid</a>
-            <a class="chip" href="https://www.nature.com/articles/s44222-024-00261-7">The research behind it ↗</a>
-          </div>
-        </div>
-        <div class="feature-media"><figure class="figure" style="margin:0"><img src="assets/img/tech-cryo.png" alt="Diagram of cryoprotectant diffusion and temperature gradients through a 3D tissue during freezing" width="1080" height="781" loading="lazy"></figure></div>
-      </article>
-    </div>
-  </section>
-
-  <!-- Computational -->
-  <section class="section dark">
-    <div class="wrap split reveal">
-      <div><span class="eyebrow is-cryo">Computational models</span></div>
-      <div>
-        <h2 class="h2">And the data <strong>to go with them.</strong></h2>
-        <p class="body-lg muted" style="margin-top:24px; max-width:640px">Organoid-tailored bioinformatics translates results from Brain OPTIMA™ to in-vivo relevance, giving you clean, human-relevant data for analysis and AI.</p>
+          <a class="btn btn-ink" href="mailto:info@replicam.bio?subject=Cryo%20fluid%20request">Request cryo fluid</a>
+        </article>
+        <article class="pillar reveal" id="computational">
+          <span class="pillar-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M12 14l12 10 12-8M24 24l-10 12M24 24l12 10"/></g><g fill="currentColor"><circle cx="12" cy="14" r="4"/><circle cx="36" cy="16" r="4"/><circle cx="24" cy="24" r="5"/><circle cx="14" cy="36" r="4"/><circle cx="36" cy="34" r="4"/></g></svg></span>
+          <span class="eyebrow">03</span>
+          <h2 class="pillar-title">Computational models.</h2>
+          <p>Organoid-tailored bioinformatics translates results from Brain OPTIMA™ to in-vivo relevance, giving you clean, human-relevant data ready for your analysis and AI workflows.</p>
+          <ul class="spec-list is-light">
+            <li>AI-native models that come with the organoids</li>
+            <li>Human-relevant data, ready to implement in your AI workflow</li>
+          </ul>
+          <a class="btn btn-ink" href="mailto:info@replicam.bio?subject=Computational%20models">Ask about computational models</a>
+        </article>
       </div>
     </div>
   </section>
 </main>
 
-<section class="section dark" id="contact" style="padding-top:0; padding-bottom:48px">
+<section class="section dark" id="contact" style="padding-bottom:48px">
   <div class="wrap">
-    <div class="contact-row" style="border-top:1px solid var(--line-dark); padding-top:clamp(72px,9vw,120px)">
+    <div class="contact-row">
       <h2 class="contact-title">Your next breakthrough<br><span>begins with a conversation.</span></h2>
     </div>
     <footer class="footer">
       <img src="assets/img/logo-white.svg" alt="Replicam" width="90" height="26">
-      <nav aria-label="Footer"><a href="products.html">Products</a><a href="technology.html">Technology</a><a href="articles.html">Articles</a><a href="contact.html">Contact</a><a href="https://www.linkedin.com/company/replicam">LinkedIn</a></nav>
+      <nav aria-label="Footer"><a href="products.html">Products</a><a href="technology.html">Technology</a><a href="articles.html">Articles</a><a href="team.html">Team</a><a href="https://www.linkedin.com/company/replicam">LinkedIn</a></nav>
+      <a class="btn btn-blush footer-cta" href="mailto:info@replicam.bio">Contact us</a>
       <span>© <span id="year">2026</span> Replicam. All rights reserved.</span>
     </footer>
   </div>

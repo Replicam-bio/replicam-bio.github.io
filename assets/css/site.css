@@ -182,7 +182,7 @@ h1, h2, h3, p { margin: 0; }
   background: var(--grey-1); border-radius: var(--radius); padding: 28px;
   min-height: 310px; display: flex; flex-direction: column; gap: 14px;
 }
-.stat-label { font-size: 14px; font-weight: 700; }
+.stat-label { font-size: clamp(20px, 1.8vw, 26px); font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }   /* the card's heading: what the number is about */
 .stat-bar { width: 48px; height: 4px; background: var(--blush); }
 .stat-bar.cryo { background: var(--cryo); }
 .stat-value { margin-top: auto; font-size: clamp(64px, 6vw, 88px); line-height: 1; font-weight: 500; letter-spacing: -0.04em; }
@@ -428,6 +428,28 @@ button.member:hover .member-more { background: #3A3A3A; }
 .spec-list.is-light { margin: 22px 0 0; }
 .spec-list.is-light li { color: var(--grey-3); font-size: 15px; }
 .spec-list.is-light li::before { background: var(--blush); }
+.spec-list.is-light strong { color: var(--ink); }
 .product .panel-title { font-size: clamp(44px, 5.4vw, 80px); }
 .product .panel-card { width: 420px; }
 @media (max-width: 900px) { .product .panel-card { width: 100%; } }
+
+/* ---------- Section spacing: two related sections closer together ---------- */
+.section.section-tight-b { padding-bottom: clamp(32px, 4vw, 56px); }
+.section.section-tight-t { padding-top: clamp(32px, 4vw, 56px); }
+
+/* ---------- Products: the three offerings ---------- */
+.pillars { align-items: stretch; }
+.pillar { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: clamp(24px, 2.4vw, 36px);
+  background: var(--grey-1); border-radius: var(--radius); }
+.pillar-icon { display: inline-flex; width: 52px; height: 52px; padding: 10px; border-radius: 6px; background: var(--ink); color: var(--blush); }
+.pillar-icon.is-cryo { color: var(--cryo); }
+.pillar-icon svg { width: 100%; height: 100%; }
+.pillar .eyebrow { margin-top: 10px; }
+.pillar-title { font-size: clamp(26px, 2.4vw, 34px); line-height: 1.15; font-weight: 500; letter-spacing: -0.02em; }
+.pillar p { color: var(--grey-3); }
+.pillar .spec-list { margin: 4px 0 8px; }
+.pillar .spec-list a { text-decoration: underline; text-underline-offset: 3px; }
+.pillar .btn { margin-top: auto; }
+
+/* ---------- Footer: contact button ---------- */
+.footer .footer-cta, .footer .footer-cta:hover { color: var(--ink); }

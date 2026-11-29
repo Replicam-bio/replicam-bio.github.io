@@ -133,7 +133,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
 })();
 
 /* ---------- Page switcher: folder stack in menu order ----------
-   Home → Products → Technology → Articles → Contact.
+   Home → Products → Technology → Articles → Team.
    Leave: the page shrinks into its place in the stack, the stack moves to the destination
    (forward: sheets in front drop away downward; backward: they come back up from below),
    the destination settles in front. Enter: the new page grows from that sheet to full screen. */
@@ -142,8 +142,8 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     document.documentElement.classList.remove('pt-entering'); return;
   }
   var root = document.documentElement, body = document.body, nav = document.querySelector('.nav');
-  var ORDER = ['index.html', 'products.html', 'technology.html', 'articles.html', 'contact.html'];
-  var LAST = ORDER.length - 1;                   // the stack ends with Contact
+  var ORDER = ['index.html', 'products.html', 'technology.html', 'articles.html', 'team.html'];
+  var LAST = ORDER.length - 1;                   // the stack ends with Team
   var busy = false;
   // Which page switcher: 'stack' (the folder stack) or 'tiles' (the screen breaks into a grid of tiles that twist away to the sides).
   // Adding ?switcher=tiles or ?switcher=stack to any address overrides this, and is remembered in that browser.
