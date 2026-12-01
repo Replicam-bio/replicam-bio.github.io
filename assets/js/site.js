@@ -494,13 +494,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       body.style.clipPath = 'path(evenodd, "' + d + '")';
     }
     function done() {
-      // leave while the last tiles finish going off screen: the next page starts loading a moment sooner
-      var wait = Math.max(0, Math.max.apply(null, ends) - performance.now() - 120);
-      setTimeout(function () {
-        try { sessionStorage.setItem('pt-enter', JSON.stringify({ to: to, mode: 'tiles' })); } catch (e) {}
-        window.location.href = href;
-        setTimeout(function () { try { sessionStorage.removeItem('pt-enter'); } catch (e) {} cleanup(); }, 5000);
-      }, wait);
+      setTimeout(function () { leaveNow(href, to); }, Math.max(0, Math.max.apply(null, ends) - performance.now()));
     }
     // a few tiles go each frame, middle first (each frame then only has a few new tiles to draw);
     // tiles not built ahead are built as they go
@@ -610,12 +604,18 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
         { transform: 'perspective(1600px) translate3d(' + dx + 'px,' + dy + 'px,0) rotateY(' + s * dir * 38 + 'deg) rotateZ(' + s * 4 + 'deg)' }
       ], { duration: SD, delay: SDEL, easing: 'cubic-bezier(.45,0,.8,.4)', fill: 'forwards' });
     });
-    // leave while the sides finish going off screen
-    setTimeout(function () {
-      try { sessionStorage.setItem('pt-enter', JSON.stringify({ to: to, mode: 'tiles' })); } catch (e) {}
-      window.location.href = href;
-      setTimeout(function () { try { sessionStorage.removeItem('pt-enter'); } catch (e) {} cleanup(); }, 5000);
-    }, Math.max(MD, SDEL + SD) - 120);
+    // leave once the sides are off screen, with only the waiting page showing (see leaveNow)
+    setTimeout(function () { leaveNow(href, to); }, Math.max(MD, SDEL + SD));
+  }
+
+  // Go to the next page once the pieces are off screen. They are hidden first: Safari can repaint a leaving
+  // page while the next one loads, and pieces still in the page then flash back on screen in mid-flight.
+  function leaveNow(href, to) {
+    document.querySelectorAll('.pt-tile, .pt-mark').forEach(function (el) { el.getAnimations().forEach(function (a) { a.cancel(); }); el.style.display = 'none'; });
+    try { sessionStorage.setItem('pt-enter', JSON.stringify({ to: to, mode: 'tiles' })); } catch (e) {}
+    window.location.href = href;
+    // if the navigation never happens (offline, stopped), put the page back
+    setTimeout(function () { try { sessionStorage.removeItem('pt-enter'); } catch (e) {} cleanup(); }, 5000);
   }
 
   function enterTiles() {
