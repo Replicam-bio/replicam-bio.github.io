@@ -475,7 +475,10 @@ html.has-dock .footer > img, html.has-dock .footer > .footer-cta, html.has-dock 
 .nav.nav-echo * { pointer-events: none !important; }
 .nav-beam { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 51; pointer-events: none; }
 @media (max-width: 1100px) {
-  .nav.is-docked.is-open .nav-links { top: auto; bottom: 58px; }   /* docked at the bottom, the phone menu opens upward */
+  /* phones and tablets: after the hero the compact bar floats at the bottom of the screen, within reach of a thumb */
+  .nav.is-bottom { top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+  /* at the bottom of the screen or docked in the footer, the menu opens upward */
+  .nav.is-docked.is-open .nav-links, .nav.is-bottom.is-open .nav-links { top: auto; bottom: 58px; }
 }
 
 /* ---------- Placeholders: content still to come, shown openly ---------- */

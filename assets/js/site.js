@@ -105,10 +105,16 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       if (hero) t = Math.min(t, hero.offsetTop + hero.offsetHeight - 280);
       return Math.max(80, t);
     }
-    // Docking: when the footer comes into view, the full bar moves down and takes the place of the footer's own
-    // logo, links and Contact button (a slot the bar's size is made for it); scrolling back up, it goes home.
-    // Docked, the bar is positioned in the page (absolute), so it scrolls with the footer like part of it.
-    var foot = document.querySelector('.footer'), slot = null, docked = false, flight = null, started = false;
+    // Where the bar is ('pos'):
+    //  · desktop: 'top' (pinned at the top of the screen, compact after the hero) or 'dock' (in the footer)
+    //  · phones and tablets (up to 1100 px wide): 'top' (part of the page, scrolls away with it), 'float' (compact,
+    //    pinned at the bottom of the screen within reach of a thumb, after the hero) or 'dock' (in the footer)
+    // Docking: when the footer comes into view, the full bar takes the place of the footer's own logo, links and
+    // Contact button (a slot the bar's size is made for it). In the page ('dock', and 'top' on phones) the bar is
+    // positioned absolutely, so it scrolls with the page like part of it.
+    var phoneMq = window.matchMedia('(max-width: 1100px)');
+    function phone() { return phoneMq.matches; }
+    var foot = document.querySelector('.footer'), slot = null, pos = null, flight = null, started = false;
     if (foot) {
       slot = document.createElement('div'); slot.className = 'footer-dock'; slot.setAttribute('aria-hidden', 'true');
       foot.insertBefore(slot, foot.firstChild);
@@ -122,35 +128,58 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       if (!footLinks) return;
       footLinks.style.marginLeft = '';
       var li = footLinks.querySelector('a[href*="linkedin"]');
-      if (!docked || !li || !homeLink || homeLink.offsetParent !== inner) return;
+      if (pos !== 'dock' || !li || !homeLink || homeLink.offsetParent !== inner) return;
       var x = homeLink.offsetLeft + homeLink.offsetWidth / 2 - li.offsetWidth / 2;
       footLinks.style.marginLeft = Math.max(0, x) + 'px';
     }
-    function wantDock() {
-      var r = slot.getBoundingClientRect(), vh = window.innerHeight;
-      return docked ? r.top < vh + 24 : r.bottom < vh - 8;        // in: the slot is fully in view; out: it has left it
+    function wantPos() {
+      var y = window.scrollY, vh = window.innerHeight;
+      if (slot) {                                                  // in: the slot is fully in view; out: it has left it
+        var r = slot.getBoundingClientRect();
+        if (pos === 'dock' ? r.top < vh + 24 : r.bottom < vh - 8) return 'dock';
+      }
+      if (!phone()) return 'top';
+      // phones: down to the bottom after the hero (like the desktop compact bar); back into the page only once
+      // the top of the page, where the bar lives, is in view again
+      if (pos === 'float' || pos === 'dock') return y < 64 ? 'top' : 'float';
+      return y > threshold() ? 'float' : 'top';
     }
-    // The bar gets there by a transporter effect: it dissolves in a shimmer and materialises at the other end
+    function place(p) {
+      nav.classList.toggle('is-docked', p === 'dock');
+      nav.classList.toggle('is-bottom', p === 'float');
+      nav.classList.toggle('is-inpage', p === 'dock' || (p === 'top' && phone()));
+      if (p === 'dock') { nav.style.position = 'absolute'; nav.style.top = slotTop() + 'px'; }
+      else if (p === 'top' && phone()) { nav.style.position = 'absolute'; nav.style.top = '16px'; }
+      else { nav.style.position = ''; nav.style.top = ''; }
+      nav.style.bottom = '';
+    }
+    function compactFor(p) { return p === 'float' || (p === 'top' && !phone() && window.scrollY > threshold()); }
+    // Moving between places: a transporter effect (the old bar dissolves in a shimmer, the new one materialises),
+    // except on phones between the bottom of the screen and the footer, which are next to each other: there the
+    // bar moves down and grows into the footer (and back). Reduced motion: a quick fade.
     var beam = null;
-    function setDock(d) {
-      docked = d;
+    function setPos(p) {
+      var prev = pos; pos = p;
       if (flight) { flight.cancel(); flight = null; }
       if (beam) beam.stop();
-      var useBeam = started && !reduce && !!nav.animate;
+      nav.classList.remove('is-open'); var tg = nav.querySelector('.nav-toggle'); if (tg) tg.setAttribute('aria-expanded', 'false');
+      var animate = started && prev !== null && !!nav.animate;
+      var slide = animate && !reduce && phone() && ((prev === 'float' && p === 'dock') || (prev === 'dock' && p === 'float'));
+      var useBeam = animate && !reduce && !slide;
       var echo = useBeam ? beamEcho() : null;                     // a copy of the bar where it was, to dissolve
-      nav.classList.toggle('is-docked', d);
-      if (d) {
-        setCompact(false, useBeam);
-        nav.style.position = 'absolute'; nav.style.top = slotTop() + 'px';
-        alignFoot();
-      } else {
-        nav.style.position = ''; nav.style.top = '';
-        var y = window.scrollY, t = threshold();
-        setCompact(y > t, useBeam);
-      }
+      var from = nav.getBoundingClientRect().top;
+      place(p);
+      setCompact(compactFor(p), !slide);
+      if (p === 'dock') alignFoot();
       if (useBeam) { beam = beamUp(echo); return; }
-      // reduced motion: the bar just fades in at its new place
-      if (started && nav.animate) { flight = nav.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); flight.onfinish = function () { flight = null; }; }
+      if (slide) {
+        var to = nav.getBoundingClientRect().top;
+        flight = nav.animate([{ transform: 'translate3d(0,' + (from - to) + 'px,0)' }, { transform: 'translate3d(0,0,0)' }],
+          { duration: 420, easing: 'cubic-bezier(.65,0,.35,1)' });
+      } else if (animate) {
+        flight = nav.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+      }
+      if (flight) flight.onfinish = function () { flight = null; };
     }
     // ---- the transporter effect (1 s): the old bar shimmers away, the new one shimmers into being ----
     function beamEcho() {
@@ -232,15 +261,19 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     }
 
     var onScroll = function () {
-      if (slot && wantDock() !== docked) setDock(!docked);
-      if (docked) return;
-      var y = window.scrollY, t = threshold();
+      var p = wantPos();
+      if (p !== pos) setPos(p);
+      if (pos !== 'top' || phone()) return;
+      var y = window.scrollY, t = threshold();                   // desktop: compact after the hero
       setCompact(compact ? y > t - 80 : y > t);                  // small hysteresis: no flicking at the threshold
     };
     window.addEventListener('scroll', onScroll, { passive: true }); onScroll(); started = true;
+    // crossing between the phone and desktop layouts (turning a tablet, resizing a window): put the bar in place at once
+    var onMq = function () { started = false; pos = null; onScroll(); placeBg(); started = true; };
+    if (phoneMq.addEventListener) phoneMq.addEventListener('change', onMq); else if (phoneMq.addListener) phoneMq.addListener(onMq);
     // the page can change height under a docked bar (more news posts, a team bio, late fonts): keep it in its slot
     if (slot && window.ResizeObserver) new ResizeObserver(function () {
-      if (docked && !(document.documentElement.classList.contains('pt-active'))) { nav.style.top = slotTop() + 'px'; alignFoot(); }
+      if (pos === 'dock' && !(document.documentElement.classList.contains('pt-active'))) { nav.style.top = slotTop() + 'px'; alignFoot(); }
       onScroll();
     }).observe(document.body);
     window.addEventListener('resize', placeBg);
@@ -315,8 +348,9 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     return el;
   }
   function pinNav() {                           // a transformed body re-anchors position:fixed children
-    if (!nav || nav.classList.contains('is-docked')) return;   // a bar docked in the footer is already part of the page
-    nav.style.position = 'absolute'; nav.style.top = (window.scrollY + 16) + 'px';
+    if (!nav || nav.classList.contains('is-inpage')) return;   // a bar that is part of the page already moves with it
+    var t = nav.getBoundingClientRect().top;    // pinned where it is on screen (top, or bottom on phones)
+    nav.style.position = 'absolute'; nav.style.top = (window.scrollY + t) + 'px'; nav.style.bottom = 'auto';
   }
 
   // the destination sheet carries a live preview of the page over its snapshot (loaded on hover)
@@ -366,7 +400,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       if ((s.bottom < box.top - 2 || s.top > box.bottom + 2) && m.children[n]) { m.children[n].style.height = s.h + 'px'; m.children[n].style.contentVisibility = 'hidden'; }
     });
     var nv = page.querySelector('.nav');
-    if (nv) Object.assign(nv.style, { position: 'absolute', top: spec.navTop + 'px' });
+    if (nv) Object.assign(nv.style, { position: 'absolute', top: spec.navTop + 'px', bottom: 'auto' });
     // nothing in a copy needs to run or stay hidden: drop scripts and hidden content (less to copy and lay out)
     page.querySelectorAll('script, [hidden], .team-bios').forEach(function (n) { n.remove(); });
     page.querySelectorAll('img').forEach(function (n) { n.decoding = 'sync'; n.loading = 'eager'; });
@@ -561,7 +595,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
   function cleanup() {
     body.getAnimations().forEach(function (a) { a.cancel(); });
     body.style.transformOrigin = ''; body.style.transform = ''; body.style.clipPath = ''; body.style.zIndex = ''; body.style.visibility = '';
-    if (nav && !nav.classList.contains('is-docked')) { nav.style.position = ''; nav.style.top = ''; }
+    if (nav && !nav.classList.contains('is-inpage')) { nav.style.position = ''; nav.style.top = ''; nav.style.bottom = ''; }
     document.querySelectorAll('.pt-layer').forEach(function (el) { el.remove(); });
     root.classList.remove('pt-active', 'pt-entering');
     if (prep) { prep.dead = true; prep.mo.disconnect(); clearTimeout(prep.timer); prep = null; }
