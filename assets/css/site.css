@@ -130,8 +130,8 @@ h1, h2, h3, p { margin: 0; }
 .nav-symbol img { height: 32px; width: auto; }   /* same size as the full header logo */
 .nav.is-compact .nav-symbol { display: inline-flex; }
 
-/* Mobile menu */
-@media (max-width: 900px) {
+/* Mobile menu: six pages and Contact us need about 1100px to sit in one row */
+@media (max-width: 1100px) {
   .nav.is-compact .nav-inner { max-width: var(--max); }
   .nav.is-compact .nav-bar { width: auto; }
   .nav.is-compact .nav-toggle { margin-left: 0; }
@@ -453,3 +453,43 @@ button.member:hover .member-more { background: #3A3A3A; }
 
 /* ---------- Footer: contact button ---------- */
 .footer .footer-cta, .footer .footer-cta:hover { color: var(--ink); }
+
+/* ---------- Placeholders: content still to come, shown openly ---------- */
+.ph { border: 1.5px dashed rgba(120,120,120,.5); border-radius: var(--radius); padding: 20px 22px; color: var(--grey-3);
+  background: rgba(120,120,120,.05); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.dark .ph { color: #B4B4B4; border-color: rgba(255,255,255,.28); background: rgba(255,255,255,.03); }
+.ph p { margin: 0; font-size: 15px; line-height: 1.5; }
+.ph-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8A8A8A; }
+.ph-tag::before { content: ""; width: 6px; height: 6px; border: 1.5px dashed currentColor; flex: none; }
+.ph-tag-hero { color: #9A9A9A; margin-bottom: 18px; }
+.ph-list { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 10px; font-size: 15px; }
+.ph-list ul { margin: 4px 0 0; padding-left: 18px; color: #8A8A8A; font-size: 14px; }
+.ph-video { aspect-ratio: 16 / 9; width: 100%; align-items: center; justify-content: center; text-align: center; gap: 12px;
+  background: #171717; color: #BDBDBD; border-color: rgba(255,255,255,.25); }
+.ph-play { width: 72px; height: 72px; border-radius: 50%; border: 1.5px dashed rgba(255,255,255,.45); position: relative; margin-bottom: 6px; }
+.ph-play::after { content: ""; position: absolute; left: 29px; top: 23px; border-style: solid; border-width: 13px 0 13px 21px; border-color: transparent transparent transparent rgba(255,255,255,.55); }
+.ph-image { aspect-ratio: 16 / 10; width: 100%; align-items: center; justify-content: center; }
+.ph-logo { min-height: 96px; align-items: center; justify-content: center; flex: 1 1 160px; }
+.ph-photo { border: 1.5px dashed rgba(120,120,120,.5); background: rgba(120,120,120,.05); display: flex; align-items: center; justify-content: center; }
+.btn.is-disabled { opacity: .45; cursor: default; pointer-events: none; }
+
+/* ---------- New layout pieces ---------- */
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; }
+.hero-sub-lg { font-size: clamp(20px, 1.8vw, 26px); color: var(--white); }
+.hero-tag { margin-top: 12px; font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--cryo); }
+.explain { margin-top: clamp(48px, 6vw, 80px); }
+.explain .h3 { margin-bottom: 18px; }
+.usecase { display: flex; flex-direction: column; gap: 14px; padding: 24px; border: 1px solid var(--line-dark); border-radius: var(--radius); }
+.usecase-title { font-size: clamp(20px, 1.8vw, 24px); font-weight: 500; letter-spacing: -0.01em; line-height: 1.25; }
+.usecase p { color: #DADADA; }
+.logo-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.pillar-sub { font-weight: 600; color: var(--ink) !important; margin-top: -6px; }
+.posts { gap: 40px 24px; }
+.post { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.post .ph { align-self: stretch; }
+.post-date { font-size: 13px; color: var(--grey-3); }
+.post-title { font-size: 20px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+.post-link { font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.team.advisors > .member { margin-bottom: 0; }
+@media (max-width: 1100px) { .usecases { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .grid-2, .usecases { grid-template-columns: minmax(0, 1fr); } }
