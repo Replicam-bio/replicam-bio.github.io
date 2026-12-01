@@ -238,7 +238,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       setCompact(compact ? y > t - 80 : y > t);                  // small hysteresis: no flicking at the threshold
     };
     window.addEventListener('scroll', onScroll, { passive: true }); onScroll(); started = true;
-    // the page can change height under a docked bar (more blog posts, a team bio, late fonts): keep it in its slot
+    // the page can change height under a docked bar (more news posts, a team bio, late fonts): keep it in its slot
     if (slot && window.ResizeObserver) new ResizeObserver(function () {
       if (docked && !(document.documentElement.classList.contains('pt-active'))) { nav.style.top = slotTop() + 'px'; alignFoot(); }
       onScroll();
@@ -276,7 +276,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     document.documentElement.classList.remove('pt-entering'); return;
   }
   var root = document.documentElement, body = document.body, nav = document.querySelector('.nav');
-  var ORDER = ['index.html', 'products.html', 'technology.html', 'articles.html', 'blog.html', 'team.html'];
+  var ORDER = ['index.html', 'products.html', 'technology.html', 'research.html', 'news.html', 'team.html'];
   var busy = false;
 
   function pageIndex(url) {

@@ -6,15 +6,15 @@ These are the rules to follow whenever the site is changed. They record the deci
 
 - The site is plain HTML, CSS and JavaScript. There is no build step and no outside scripts, trackers, fonts or frameworks. Keep it that way.
 - It is published by GitHub Pages from the `main` branch of `Replicam-bio/replicam-bio.github.io`, at https://replicam-bio.github.io/. A push to `main` goes live within a minute or two.
-- Pages: `index.html` (Home), `products.html`, `technology.html`, `articles.html`, `blog.html`, `team.html`. `about.html` and `contact.html` only redirect to the Team page. `404.html` is the "page not found" page.
-- The menu order is fixed: Home, Products, Technology, Articles, Blog, Team, then the pink "Contact" button. The same links are in the footer. If a page is added, add it to the menu and footer on every page, to `ORDER` in `assets/js/site.js`, and to `sitemap.xml`.
+- Pages: `index.html` (Home), `products.html`, `technology.html`, `research.html` (Research), `news.html` (News), `team.html`. `about.html` and `contact.html` only redirect to the Team page; `articles.html` and `blog.html` (the old names of Research and News) redirect to their new names. `404.html` is the "page not found" page.
+- The menu order is fixed: Home, Products, Technology, Research, News, Team, then the pink "Contact" button. The same links are in the footer. If a page is added, add it to the menu and footer on every page, to `ORDER` in `assets/js/site.js`, and to `sitemap.xml`.
 - "Contact us" is a `mailto:info@replicam.bio` link. There is no contact form.
 
 ## 2. Before every push
 
 1. **Bump the version tag.** Every page loads `site.css`, `site.js` and `hero-organoid.js` with `?v=…` at the end. If any of those three files changed, change the tag on all pages (and in `404.html`) to a new value, for example the date plus a letter. Without this, browsers can show old code for up to 10 minutes.
 2. **Test in two browsers.** Check Chrome and Safari at desktop, tablet (about 820 px) and phone (about 390 px) widths. There must be no sideways scrolling and no console errors.
-3. **Test a page switch** in both browsers, including Team to Articles and anything to Products. Nothing may flicker or jump.
+3. **Test a page switch** in both browsers, including Team to Research and anything to Products. Nothing may flicker or jump.
 4. **Retake the switcher snapshots** if the top of a page changed (see section 6).
 5. Commit with a short message that says what changed for a visitor.
 
@@ -35,9 +35,9 @@ The site currently tells search engines not to list it, because placeholders are
 - Placeholders stay visible on purpose so missing content is obvious. Never hide one; replace it.
 - Each page needs its own `<title>`, description, and matching `og:title` and `og:description`.
 
-## 5. Blog
+## 5. News (LinkedIn posts)
 
-Posts are copied from Replicam's LinkedIn page into `blog.html` by hand. For each new post:
+Posts are copied from Replicam's LinkedIn page into `news.html` (the News page) by hand. For each new post:
 
 - Add it at the top of the list. Only Replicam's own posts go in; reposts are left out.
 - The first sentence becomes the title. The rest becomes the body. Leave out hashtags.
