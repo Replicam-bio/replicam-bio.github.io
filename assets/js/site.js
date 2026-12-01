@@ -145,11 +145,12 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
   var ORDER = ['index.html', 'products.html', 'technology.html', 'articles.html', 'blog.html', 'team.html'];
   var LAST = ORDER.length - 1;                   // the stack ends with Team
   var busy = false;
-  // Which page switcher: 'stack' (the folder stack) or 'tiles' (the screen breaks into a grid of tiles that twist away to the sides).
-  // Adding ?switcher=tiles or ?switcher=stack to any address overrides this, and is remembered in that browser.
-  var MODE = 'tiles';
+  // Which page switcher: 'logo' (the Replicam mark lifts out of the page in brand colour and the two sides part along its
+  // diagonal), 'tiles' (the screen breaks into a grid of tiles that twist away to the sides) or 'stack' (the folder stack).
+  // Adding ?switcher=logo, ?switcher=tiles or ?switcher=stack to any address overrides this, and is remembered in that browser.
+  var MODE = 'logo';
   try {
-    var qm = /[?&]switcher=(stack|tiles)\b/.exec(location.search);
+    var qm = /[?&]switcher=(stack|tiles|logo)\b/.exec(location.search);
     if (qm) localStorage.setItem('pt-switcher', qm[1]);
     MODE = localStorage.getItem('pt-switcher') || MODE;
   } catch (e) {}
@@ -224,6 +225,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
   }
 
   function leave(href, ev) {
+    if (MODE === 'logo') { leaveLogo(href); return; }
     if (MODE === 'tiles') { leaveTiles(href); return; }
     if (busy) return; busy = true;
     var to = pageIndex(new URL(href, location.href)), from = pageIndex(location);
@@ -340,11 +342,15 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
   function gridSpec() {
     var vw = window.innerWidth, vh = window.innerHeight, phone = vw < 700;
     var cols = phone ? 6 : 12, rows = phone ? 10 : 8, xs = [], ys = [], i, j;
+    if (MODE === 'logo') { cols = 1; rows = 1; }
     // whole-pixel cell edges, so neighbouring tiles meet without a seam
     for (i = 0; i <= cols; i++) xs.push(Math.round(vw * i / cols));
     for (j = 0; j <= rows; j++) ys.push(Math.round(vh * j / rows));
     var mainEl = body.querySelector('main'), cells = [];
-    for (j = 0; j < rows; j++) for (i = 0; i < cols; i++) {
+    if (MODE === 'logo') cells = [-1, 1].map(function (sd, n) {   // logo switcher: two whole-screen copies, the left and right sides
+      return { i: n, j: 0, box: { left: 0, right: vw, top: 0, bottom: vh }, side: sd, mid: 0 };
+    });
+    else for (j = 0; j < rows; j++) for (i = 0; i < cols; i++) {
       var cx = (xs[i] + xs[i + 1]) / 2;
       cells.push({ i: i, j: j, box: { left: xs[i], right: xs[i + 1], top: ys[j], bottom: ys[j + 1] },
         side: cx < vw / 2 ? -1 : 1, mid: Math.abs(cx - vw / 2) / (vw / 2) });
@@ -406,7 +412,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     prep = null;
   }
   function prepareTiles() {
-    if (MODE !== 'tiles' || busy || prep) return;
+    if (MODE === 'stack' || busy || prep) return;
     var p = { spec: gridSpec(), built: 0, dead: false };
     p.mo = new MutationObserver(function () { if (!busy) discardPrep(); });
     p.mo.observe(body, { subtree: true, childList: true, attributes: true, characterData: true });
@@ -509,6 +515,90 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       holes();
       if (launched < cells.length) requestAnimationFrame(step); else done();
     })();
+  }
+
+  /* ---------- Logo switcher: the Replicam mark lifts out of the page, the two sides part along its diagonal ----------
+     A large Replicam mark, in Quark Blush, is cut out of the middle of the screen and flies up and away; a moment later
+     what is left of the page splits along the mark's own diagonal and the two sides fly off to the left and right,
+     turning like the tiles do. Behind them the next page waits at 92% size and grows into place, as with the tiles.
+     The two sides are whole-screen copies of the page (built ahead on hover, like the tiles), each cut to its side of
+     the seam, with the mark's shape cut out of it. */
+  // the mark (from favicon.svg), in its 32×32 box; its centre, size and the slope of its diagonal (ball to ball)
+  var MARK = 'M19.0855 15.3808C19.5964 15.2652 19.9845 15.1183 20.4269 14.6859C20.775 14.3463 21.2259 13.5957 21.0775 12.6854C21.0333 12.4128 20.7508 11.1914 19.4308 10.8033C18.2565 10.458 17.3261 10.2482 16.6098 9.52332C15.9177 8.8227 15.9477 8.34468 15.4882 6.60955C15.0173 4.82876 13.3977 4.75456 12.8255 4.83875C11.9051 4.9743 11.0518 5.69918 10.8963 6.77079C10.8107 7.36154 10.8963 8.90404 12.8483 9.45483C13.5889 9.66316 14.4679 9.78016 15.3826 10.6235C16.1546 11.3355 16.3444 12.2402 16.3829 12.8794C16.44 13.7955 15.9905 14.7173 15.2742 15.4165C14.3695 16.2998 13.3235 16.5452 12.8655 16.6237C12.2034 16.7378 11.243 17.1202 10.9362 18.3873C10.7122 19.3134 11.1531 20.2024 11.624 20.6133C11.9465 20.8959 12.3874 21.1413 13.0524 21.3011C13.4448 21.3953 14.5578 21.6122 15.3826 22.4769C16.2074 23.3402 16.3843 24.8185 16.4742 25.2109C16.9166 27.1372 18.5675 27.2499 19.1583 27.1629C19.6563 27.0887 20.1058 26.8518 20.4497 26.5079C20.7922 26.1626 21.0305 25.7131 21.1047 25.2166C21.1917 24.6258 21.0733 23.0605 19.2425 22.5282C18.3706 22.2743 17.0393 22.0759 16.2887 21.0328C15.2656 19.6073 15.5082 17.8151 16.283 16.9019C17.1563 15.8717 18.1951 15.5849 19.0841 15.3851L19.0855 15.3808Z';
+  var MARK_C = [16.05, 16.0], MARK_H = 22.5, MARK_W = 10.36, MARK_K = 0.337;
+  function markPath(cx, cy, sc) {                // the mark centred on (cx, cy), sc screen pixels per unit
+    var n = 0;
+    return MARK.replace(/-?\d*\.?\d+/g, function (v) {
+      var r = n++ % 2 ? cy + (v - MARK_C[1]) * sc : cx + (v - MARK_C[0]) * sc;
+      return r.toFixed(1);
+    });
+  }
+
+  function leaveLogo(href) {
+    if (busy) return; busy = true;
+    var to = pageIndex(new URL(href, location.href)), from = pageIndex(location);
+    var dir = from >= 0 && to >= 0 && to < from ? -1 : 1;            // back in the menu order: the sides turn toward you
+    var heroEl = document.querySelector('[data-organoid]');
+    var snap = heroEl && heroEl.ptSnapshot ? heroEl.ptSnapshot() : null, hr = heroEl && heroEl.getBoundingClientRect();
+    var p = prep;
+    if (p) { p.mo.disconnect(); clearTimeout(p.timer); prep = null; }
+    root.classList.add('pt-active', 'pt-tiles');
+    if (p && (p.spec.y !== window.scrollY || p.spec.vw !== window.innerWidth || p.spec.vh !== window.innerHeight || p.spec.pageW !== document.documentElement.clientWidth)) {
+      prep = p; p.dead = false; discardPrep(); p = null;
+    }
+    var spec = p ? p.spec : gridSpec(), vw = spec.vw, vh = spec.vh;
+    layer('pt-backdrop');
+    var card = makeNext(href); card.style.visibility = ''; pending = null;
+    card.classList.add('pt-card'); card.style.zIndex = 2; card.style.transform = 'scale(' + CARD + ')';
+
+    // the mark: 62% of the screen height (narrow screens: 55% of the width), in the middle
+    var sc = Math.min(vh * 0.62 / MARK_H, vw * 0.55 / MARK_W), cx = vw / 2, cy = vh / 2, mark = markPath(cx, cy, sc), E = 300;
+    function seamX(y) { return cx + MARK_K * (y - cy); }             // the seam runs along the mark's diagonal
+    var O = 0.75, sides = [                                         // the sides overlap by a pixel and a half: no hairline at the seam
+      'M' + -E + ' ' + -E + 'H' + (seamX(-E) + O) + 'L' + (seamX(vh + E) + O) + ' ' + (vh + E) + 'H' + -E + 'Z',
+      'M' + (seamX(-E) - O) + ' ' + -E + 'H' + (vw + E) + 'V' + (vh + E) + 'H' + (seamX(vh + E) - O) + 'Z'
+    ];
+    var hole = 'path(evenodd, "M' + -E + ' ' + -E + 'H' + (vw + E) + 'V' + (vh + E) + 'H' + -E + 'Z' + mark + '")';
+    spec.cells.forEach(function (c, n) {
+      if (!c.tile) buildCell(spec, c);
+      paintHero(c, snap, hr);
+      var w = document.createElement('div');                       // inner layer: the page with the mark cut out
+      w.style.cssText = 'position:absolute;inset:0;overflow:hidden';
+      w.style.clipPath = hole;
+      while (c.tile.firstChild) w.appendChild(c.tile.firstChild);
+      c.tile.appendChild(w);
+      c.tile.style.clipPath = 'path("' + sides[n] + '")';         // outer layer: this side of the seam
+      c.tile.style.transformOrigin = '50% 50%';
+      c.tile.style.zIndex = 1000;
+      c.tile.style.visibility = '';
+    });
+    var m = layer('pt-mark');
+    m.innerHTML = '<svg width="' + vw + '" height="' + vh + '" viewBox="0 0 ' + vw + ' ' + vh + '" aria-hidden="true"><path d="' + mark + '"/></svg>';
+    m.style.transformOrigin = cx + 'px ' + cy + 'px';
+    body.style.visibility = 'hidden';
+
+    // the mark lifts at once and flies up past the top of the screen, turning a little
+    var MD = 480, up = cy + MARK_H * sc * 0.6 + 80;
+    m.animate([
+      { transform: 'translateY(0) scale(1) rotate(0deg)' },
+      { transform: 'translateY(' + -up + 'px) scale(1.12) rotate(-6deg)' }
+    ], { duration: MD, easing: 'cubic-bezier(.3,0,.6,.35)', fill: 'forwards' });
+    // then the sides part along the seam: the left goes left and a little down, the right right and a little up,
+    // each turning like a card (outer edge away going forward, toward you going back)
+    var SD = 460, SDEL = 180, reach = vw / 2 + MARK_K * vh / 2;
+    spec.cells.forEach(function (c) {
+      var s = c.side, dx = s * (reach + vw * 0.3), dy = -s * vh * 0.1;
+      c.tile.animate([
+        { transform: 'perspective(1600px) translate3d(0,0,0) rotateY(0deg) rotateZ(0deg)' },
+        { transform: 'perspective(1600px) translate3d(' + dx + 'px,' + dy + 'px,0) rotateY(' + s * dir * 38 + 'deg) rotateZ(' + s * 4 + 'deg)' }
+      ], { duration: SD, delay: SDEL, easing: 'cubic-bezier(.45,0,.8,.4)', fill: 'forwards' });
+    });
+    // leave while the sides finish going off screen
+    setTimeout(function () {
+      try { sessionStorage.setItem('pt-enter', JSON.stringify({ to: to, mode: 'tiles' })); } catch (e) {}
+      window.location.href = href;
+      setTimeout(function () { try { sessionStorage.removeItem('pt-enter'); } catch (e) {} cleanup(); }, 5000);
+    }, Math.max(MD, SDEL + SD) - 120);
   }
 
   function enterTiles() {
