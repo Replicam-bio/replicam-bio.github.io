@@ -55,11 +55,11 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
         g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }).onfinish = function () { g.remove(); };
       }
     }
-    function setCompact(c) {
+    function setCompact(c, instant) {
       if (c === compact) return;
-      var animate = compact !== null && !reduce && !!bg.animate;
+      var animate = !instant && compact !== null && !reduce && !!bg.animate;
       compact = c;
-      if (!animate) { nav.classList.toggle('is-compact', c); placeBg(); return; }
+      if (!animate) { cleanup(); nav.classList.toggle('is-compact', c); placeBg(); return; }
       cleanup();
       var first = bar.getBoundingClientRect(), us = units();
       var before = us.map(box), logoBefore = box(logo);
@@ -130,20 +130,33 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       var r = slot.getBoundingClientRect(), vh = window.innerHeight;
       return docked ? r.top < vh + 24 : r.bottom < vh - 8;        // in: the slot is fully in view; out: it has left it
     }
+    // How the bar gets there: 'beam' (default: it dissolves in a shimmer and materialises at the other end) or
+    // 'fly' (it flies across the page). ?dock=beam or ?dock=fly on any address chooses, remembered in that browser.
+    var DOCK = 'beam';
+    try {
+      var dq = /[?&]dock=(beam|fly)\b/.exec(location.search);
+      if (dq) localStorage.setItem('pt-dock', dq[1]);
+      DOCK = localStorage.getItem('pt-dock') || DOCK;
+    } catch (e) {}
+    var beam = null;
     function setDock(d) {
       docked = d;
       var from = nav.getBoundingClientRect().top;                 // where the bar is now, mid-flight included
       if (flight) { flight.cancel(); flight = null; }
+      if (beam) beam.stop();
+      var useBeam = started && DOCK === 'beam' && !reduce && !!nav.animate;
+      var echo = useBeam ? beamEcho() : null;                     // a copy of the bar where it was, to dissolve
       nav.classList.toggle('is-docked', d);
       if (d) {
-        setCompact(false);
+        setCompact(false, useBeam);
         nav.style.position = 'absolute'; nav.style.top = slotTop() + 'px';
         alignFoot();
       } else {
         nav.style.position = ''; nav.style.top = '';
         var y = window.scrollY, t = threshold();
-        setCompact(y > t);
+        setCompact(y > t, useBeam);
       }
+      if (useBeam) { beam = beamUp(echo); return; }
       if (!started || !nav.animate) return;
       var to = nav.getBoundingClientRect().top;
       if (reduce) { flight = nav.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); return; }
@@ -153,6 +166,95 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       ], { duration: 420, easing: 'cubic-bezier(.65,0,.35,1)' });
       flight.onfinish = function () { flight = null; };
     }
+    // ---- the transporter effect (1 s): the old bar shimmers away, the new one shimmers into being ----
+    function beamEcho() {
+      var e = nav.cloneNode(true);
+      e.classList.add('nav-echo'); e.setAttribute('aria-hidden', 'true'); e.inert = true;
+      e.querySelectorAll('.nav-ghost').forEach(function (g) { g.remove(); });
+      e.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
+      e.querySelectorAll('[style]').forEach(function (n) { n.style.transform = ''; n.style.opacity = ''; });
+      var lg = e.querySelector('.nav-logo'); if (lg) lg.style.visibility = '';
+      if (nav.style.position === 'absolute') { e.style.position = 'absolute'; e.style.top = nav.style.top; }
+      document.body.appendChild(e);
+      return e;
+    }
+    function parts(n) {                                         // the visible pieces of a bar: its background and the full logo
+      var out = [], b = n.querySelector('.nav-bg'), l = n.querySelector('.nav-logo');
+      if (b) out.push(b);
+      if (l && getComputedStyle(l).visibility !== 'hidden' && l.offsetWidth) out.push(l);
+      return out;
+    }
+    function beamUp(echo) {
+      var T = 1000, OUT = [0, 500], IN = [380, 1000];
+      var col = Math.random() < 0.5 ? [142, 238, 255] : [253, 146, 163];   // CryoGlow or Quark Blush, at random
+      var cv = document.createElement('canvas'); cv.className = 'nav-beam'; cv.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(cv);
+      var dpr = Math.min(window.devicePixelRatio || 1, 2), ctx = cv.getContext('2d');
+      function size() { cv.width = Math.round(window.innerWidth * dpr); cv.height = Math.round(window.innerHeight * dpr); }
+      size();
+      function specks(n) { var a = []; for (var i = 0; i < n; i++) a.push({ u: Math.random(), v: Math.random(), r: 0.6 + Math.random() * 1.6, ph: Math.random() * 6.28, sp: 6 + Math.random() * 10, dr: (Math.random() - 0.5) * 0.25 }); return a; }
+      var groups = [{ el: echo, span: OUT, out: true }, { el: nav, span: IN, out: false }];
+      groups.forEach(function (g) { g.parts = parts(g.el).map(function (p) { var w = p.offsetWidth; return { el: p, s: specks(Math.max(30, Math.round(w / 5))), c: specks(Math.max(8, Math.round(w / 14))) }; }); });
+      // the bars themselves: the old one brightens, blurs and fades; the new one arrives bright and blurred, then settles
+      var aOut = echo.animate([
+        { opacity: 1, filter: 'brightness(1) blur(0px)' },
+        { opacity: 1, filter: 'brightness(1.6) blur(0px)', offset: 0.3 },
+        { opacity: 0, filter: 'brightness(2.2) blur(3px)' }
+      ], { duration: OUT[1] - OUT[0], easing: 'ease-in', fill: 'forwards' });
+      var aIn = nav.animate([
+        { opacity: 0, filter: 'brightness(2.2) blur(3px)' },
+        { opacity: 0, filter: 'brightness(2.2) blur(3px)', offset: 0.2 },
+        { opacity: 1, filter: 'brightness(1.5) blur(0px)', offset: 0.75 },
+        { opacity: 1, filter: 'brightness(1) blur(0px)' }
+      ], { duration: IN[1] - IN[0], delay: IN[0], easing: 'ease-out', fill: 'backwards' });
+      var t0 = performance.now(), raf = 0, done = false;
+      function env(t, span) {                                    // 0 → 1 → 0 over the span
+        var k = (t - span[0]) / (span[1] - span[0]); if (k <= 0 || k >= 1) return 0;
+        return Math.sin(Math.PI * Math.min(1, k * 1.25));
+      }
+      function frame(now) {
+        if (done) return;
+        var t = now - t0;
+        if (t >= T) { stop(); return; }
+        if (cv.width !== Math.round(window.innerWidth * dpr)) size();
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalCompositeOperation = 'lighter';
+        groups.forEach(function (g) {
+          var e = env(t, g.span); if (!e) return;
+          var k = (t - g.span[0]) / (g.span[1] - g.span[0]);
+          g.parts.forEach(function (p) {
+            var r = p.el.getBoundingClientRect(); if (!r.width) return;
+            // shimmering vertical streaks of light over the piece
+            var gr = ctx.createLinearGradient(0, r.top - 14, 0, r.bottom + 14);
+            gr.addColorStop(0, 'rgba(' + col + ',0)'); gr.addColorStop(0.5, 'rgba(' + col + ',1)'); gr.addColorStop(1, 'rgba(' + col + ',0)');
+            ctx.fillStyle = gr;
+            p.c.forEach(function (q) {
+              var tw = 0.5 + 0.5 * Math.sin(q.ph + t / 1000 * q.sp * 1.6);
+              ctx.globalAlpha = 0.32 * e * tw;
+              ctx.fillRect(r.left + q.u * r.width - q.r, r.top - 14, q.r * 2, r.height + 28);
+            });
+            ctx.globalAlpha = 1;
+            // twinkling specks that drift up (leaving) or settle down (arriving)
+            p.s.forEach(function (q) {
+              var tw = 0.5 + 0.5 * Math.sin(q.ph + t / 1000 * q.sp), a = e * tw;
+              if (a < 0.04) return;
+              var x = r.left + q.u * r.width + q.dr * k * 40, y = r.top + q.v * r.height + (g.out ? -1 : 1) * (1 - (g.out ? 1 - k : k)) * 14;
+              ctx.fillStyle = 'rgba(' + col + ',' + (0.35 * a) + ')'; ctx.beginPath(); ctx.arc(x, y, q.r * 2.6, 0, 6.283); ctx.fill();
+              ctx.fillStyle = 'rgba(255,255,255,' + (0.9 * a) + ')'; ctx.beginPath(); ctx.arc(x, y, q.r * 0.7, 0, 6.283); ctx.fill();
+            });
+          });
+        });
+        raf = requestAnimationFrame(frame);
+      }
+      raf = requestAnimationFrame(frame);
+      function stop() {
+        if (done) return; done = true; cancelAnimationFrame(raf);
+        aOut.cancel(); aIn.cancel(); echo.remove(); cv.remove();
+        if (beam && beam.stop === stop) beam = null;
+      }
+      return { stop: stop };
+    }
+
     var onScroll = function () {
       if (slot && wantDock() !== docked) setDock(!docked);
       if (docked) return;
@@ -424,7 +526,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     var box = cell.box, page = document.createElement('div');
     page.className = 'pt-page';
     Object.assign(page.style, { left: -box.left + 'px', top: -(spec.y + box.top) + 'px', width: spec.pageW + 'px', background: spec.pageBg });
-    Array.prototype.forEach.call(body.children, function (c) { if (!c.classList.contains('pt-layer')) page.appendChild(c.cloneNode(true)); });
+    Array.prototype.forEach.call(body.children, function (c) { if (!c.classList.contains('pt-layer') && !c.classList.contains('nav-echo') && !c.classList.contains('nav-beam')) page.appendChild(c.cloneNode(true)); });
     var m = page.querySelector('main');
     if (m) spec.sections.forEach(function (s, n) {   // only the sections this row shows are laid out and painted
       if ((s.bottom < box.top - 2 || s.top > box.bottom + 2) && m.children[n]) { m.children[n].style.height = s.h + 'px'; m.children[n].style.contentVisibility = 'hidden'; }
