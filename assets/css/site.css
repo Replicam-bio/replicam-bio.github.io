@@ -484,27 +484,42 @@ button.member:hover .member-more { background: #3A3A3A; }
 .usecase p { color: #DADADA; }
 .logo-row { display: flex; flex-wrap: wrap; gap: 12px; }
 .pillar-sub { font-weight: 600; color: var(--ink) !important; margin-top: -6px; }
-/* ---------- Blog: posts from LinkedIn ---------- */
-.posts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }
-.post { display: flex; flex-direction: column; background: var(--grey-1); border-radius: var(--radius); overflow: hidden; }
+/* ---------- Blog: posts from LinkedIn, as equal tiles ---------- */
+.posts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.post { display: flex; flex-direction: column; background: var(--grey-1); border-radius: var(--radius); overflow: hidden; cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease; }
+.post:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,31,31,.12); }
 .post[hidden] { display: none; }
-.post-media { position: relative; background: var(--ink); }
-.post-media img { width: 100%; height: auto; }   /* whole picture, as posted (many are graphics with text) */
-.post-count { position: absolute; right: 10px; bottom: 10px; padding: 4px 8px; border-radius: 4px; background: rgba(31,31,31,.8); color: var(--white); font-size: 12px; font-weight: 700; }
-.post-inner { display: flex; flex-direction: column; gap: 12px; padding: 22px 24px 24px; }
+/* picture area: the same shape on every tile */
+.post-media { aspect-ratio: 16 / 10; background: var(--ink); overflow: hidden; flex: none; }
+.post-media img { width: 100%; height: 100%; object-fit: cover; }
+.post-media.is-text { display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse 80% 90% at 75% 20%, rgba(253,146,163,.35), transparent 60%), var(--ink); }
+.post-media.is-text.is-cryo { background: radial-gradient(ellipse 80% 90% at 25% 80%, rgba(142,238,255,.28), transparent 60%), var(--ink); }
+.post-media.is-text img { width: 110px; height: auto; object-fit: contain; opacity: .9; }
+/* text area: title up to three lines, then three lines of the post */
+.post-inner { display: flex; flex-direction: column; gap: 10px; padding: 20px 22px 22px; flex: 1; }
 .post-date { font-size: 13px; color: var(--grey-3); }
-.post-title { font-size: 19px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; }
-.post-body { max-height: 9.6em; overflow: hidden; font-size: 15px; line-height: 1.6; color: var(--grey-3); }
-.post.is-clamped .post-body { -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent); mask-image: linear-gradient(180deg, #000 60%, transparent); }
+.post-title { font-size: 18px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; height: calc(3 * 1.35em); overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.post-body { font-size: 15px; line-height: 1.6; color: var(--grey-3); height: calc(3 * 1.6em); overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
 .post-body p + p { margin-top: 10px; }
 .post-body a, .post-title a { text-decoration: underline; text-underline-offset: 3px; word-break: break-all; }
-.post.is-open .post-body { max-height: none; -webkit-mask-image: none; mask-image: none; }
-.post-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
-.post-more { padding: 0; border: 0; background: none; font: 700 14px/1 "Manrope", sans-serif; color: var(--ink); cursor: pointer; }
-.post-more[hidden] { display: none; }
+.post-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 4px; }
+.post-more { font-size: 14px; font-weight: 700; }
 .post-link { font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .posts-more { display: flex; justify-content: center; margin-top: 40px; }
 .posts-more .btn[hidden] { display: none; }
+/* the whole post, opened over the page */
+.post-dialog { width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 0; border-radius: var(--radius); overflow: hidden; color: var(--ink); }
+.post-dialog::backdrop { background: rgba(31,31,31,.6); }
+.post-dialog-body { max-height: calc(100vh - 48px); overflow: auto; padding: 32px; display: flex; flex-direction: column; gap: 14px; }
+.post-dialog-body > * { flex: none; }   /* nothing in the open post shrinks; the panel scrolls instead */
+.post-dialog-body > img { width: 100%; height: auto; border-radius: 6px; margin-bottom: 6px; }
+.post-dialog .post-title { height: auto; display: block; font-size: 24px; }
+.post-dialog .post-body { height: auto; -webkit-mask-image: none; mask-image: none; font-size: 16px; }
+.post-dialog-close { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border: 0; border-radius: 4px; background: var(--ink); color: var(--white); font-size: 22px; line-height: 1; cursor: pointer; z-index: 1; }
 @media (max-width: 1100px) { .posts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .posts { grid-template-columns: minmax(0, 1fr); } }
 .team.advisors > .member { margin-bottom: 0; }
