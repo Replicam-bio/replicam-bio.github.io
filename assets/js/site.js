@@ -194,7 +194,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       size();
       function specks(n) { var a = []; for (var i = 0; i < n; i++) a.push({ u: Math.random(), v: Math.random(), r: 0.6 + Math.random() * 1.6, ph: Math.random() * 6.28, sp: 6 + Math.random() * 10, dr: (Math.random() - 0.5) * 0.25 }); return a; }
       var groups = [{ el: echo, span: OUT, out: true }, { el: nav, span: IN, out: false }];
-      groups.forEach(function (g) { g.parts = parts(g.el).map(function (p) { var w = p.offsetWidth; return { el: p, s: specks(Math.max(30, Math.round(w / 5))), c: specks(Math.max(8, Math.round(w / 14))) }; }); });
+      groups.forEach(function (g) { g.parts = parts(g.el).map(function (p) { var w = p.offsetWidth; return { el: p, s: specks(Math.max(30, Math.round(w / 5))) }; }); });
       // the bars themselves: the old one brightens, blurs and fades; the new one arrives bright and blurred, then settles
       var aOut = echo.animate([
         { opacity: 1, filter: 'brightness(1) blur(0px)' },
@@ -224,16 +224,6 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
           var k = (t - g.span[0]) / (g.span[1] - g.span[0]);
           g.parts.forEach(function (p) {
             var r = p.el.getBoundingClientRect(); if (!r.width) return;
-            // shimmering vertical streaks of light over the piece
-            var gr = ctx.createLinearGradient(0, r.top - 14, 0, r.bottom + 14);
-            gr.addColorStop(0, 'rgba(' + col + ',0)'); gr.addColorStop(0.5, 'rgba(' + col + ',1)'); gr.addColorStop(1, 'rgba(' + col + ',0)');
-            ctx.fillStyle = gr;
-            p.c.forEach(function (q) {
-              var tw = 0.5 + 0.5 * Math.sin(q.ph + t / 1000 * q.sp * 1.6);
-              ctx.globalAlpha = 0.32 * e * tw;
-              ctx.fillRect(r.left + q.u * r.width - q.r, r.top - 14, q.r * 2, r.height + 28);
-            });
-            ctx.globalAlpha = 1;
             // twinkling specks that drift up (leaving) or settle down (arriving)
             p.s.forEach(function (q) {
               var tw = 0.5 + 0.5 * Math.sin(q.ph + t / 1000 * q.sp), a = e * tw;
