@@ -72,6 +72,7 @@ Posts are copied from Replicam's LinkedIn page into `blog.html` by hand. For eac
 - Colours: Event Horizon `#1F1F1F` (dark ground), Quark Blush `#FD92A3` (salmon; highlights only), CryoGlow `#8EEEFF` (light blue). Font: Manrope, served from the site itself.
 - The Replicam logo sits in the same top-left position on every page.
 - The small salmon square in the menu marks the current page.
+- The menu bar shrinks to a compact bar with a shadow after the hero. When the footer comes into view, the full bar flies down and takes the place of the footer's logo, page links and Contact us button (the LinkedIn link and copyright stay). Scrolling back up, it flies home. The slot is added by `site.js`; the footer's own links stay in the HTML for visitors without scripts.
 
 ## 9. Security and privacy
 

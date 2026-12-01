@@ -105,11 +105,54 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       if (hero) t = Math.min(t, hero.offsetTop + hero.offsetHeight - 280);
       return Math.max(80, t);
     }
+    // Docking: when the footer comes into view, the full bar flies down and takes the place of the footer's own
+    // logo, links and Contact us button (a slot the bar's size is made for it); scrolling back up, it flies home.
+    // Docked, the bar is positioned in the page (absolute), so it scrolls with the footer like part of it.
+    var foot = document.querySelector('.footer'), slot = null, docked = false, flight = null, started = false;
+    if (foot) {
+      slot = document.createElement('div'); slot.className = 'footer-dock'; slot.setAttribute('aria-hidden', 'true');
+      foot.insertBefore(slot, foot.firstChild);
+      document.documentElement.classList.add('has-dock');
+    }
+    function slotTop() { return slot.getBoundingClientRect().top + window.scrollY; }
+    function wantDock() {
+      var r = slot.getBoundingClientRect(), vh = window.innerHeight;
+      return docked ? r.top < vh + 24 : r.bottom < vh - 8;        // in: the slot is fully in view; out: it has left it
+    }
+    function setDock(d) {
+      docked = d;
+      var from = nav.getBoundingClientRect().top;                 // where the bar is now, mid-flight included
+      if (flight) { flight.cancel(); flight = null; }
+      nav.classList.toggle('is-docked', d);
+      if (d) {
+        setCompact(false);
+        nav.style.position = 'absolute'; nav.style.top = slotTop() + 'px';
+      } else {
+        nav.style.position = ''; nav.style.top = '';
+        var y = window.scrollY, t = threshold();
+        setCompact(y > t);
+      }
+      if (!started || !nav.animate) return;
+      var to = nav.getBoundingClientRect().top;
+      if (reduce) { flight = nav.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); return; }
+      flight = nav.animate([
+        { transform: 'translate3d(0,' + (from - to) + 'px,0)' },
+        { transform: 'translate3d(0,0,0)' }
+      ], { duration: 420, easing: 'cubic-bezier(.65,0,.35,1)' });
+      flight.onfinish = function () { flight = null; };
+    }
     var onScroll = function () {
+      if (slot && wantDock() !== docked) setDock(!docked);
+      if (docked) return;
       var y = window.scrollY, t = threshold();
       setCompact(compact ? y > t - 80 : y > t);                  // small hysteresis: no flicking at the threshold
     };
-    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true }); onScroll(); started = true;
+    // the page can change height under a docked bar (more blog posts, a team bio, late fonts): keep it in its slot
+    if (slot && window.ResizeObserver) new ResizeObserver(function () {
+      if (docked && !(document.documentElement.classList.contains('pt-active'))) nav.style.top = slotTop() + 'px';
+      onScroll();
+    }).observe(document.body);
     window.addEventListener('resize', placeBg);
     window.addEventListener('load', placeBg);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeBg);
@@ -199,7 +242,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     return el;
   }
   function pinNav() {                           // a transformed body re-anchors position:fixed children
-    if (!nav) return;
+    if (!nav || nav.classList.contains('is-docked')) return;   // a bar docked in the footer is already part of the page
     nav.style.position = 'absolute'; nav.style.top = (window.scrollY + 16) + 'px';
   }
 
@@ -662,7 +705,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
   function cleanup() {
     body.getAnimations().forEach(function (a) { a.cancel(); });
     body.style.transformOrigin = ''; body.style.transform = ''; body.style.clipPath = ''; body.style.zIndex = ''; body.style.visibility = '';
-    if (nav) { nav.style.position = ''; nav.style.top = ''; }
+    if (nav && !nav.classList.contains('is-docked')) { nav.style.position = ''; nav.style.top = ''; }
     document.querySelectorAll('.pt-layer').forEach(function (el) { el.remove(); });
     root.classList.remove('pt-active', 'pt-entering', 'pt-tiles');
     if (prep) { prep.dead = true; prep.mo.disconnect(); clearTimeout(prep.timer); prep = null; }
