@@ -5,7 +5,23 @@
    · insight: + a symbolic data layer (connectivity map, signal trace, focus brackets) on .org-data
    Shows a still placeholder on the first paint, pauses off-screen, still frame for reduced motion,
    falls back to the plain image without WebGL. */
-(function () {
+/* Pages are changed in place, so the hero can be started for a new page and stopped before it is replaced:
+   window.ReplicamHero.start() / .stop(). It starts by itself on the page it was loaded with. */
+window.ReplicamHero = (function () {
+  var stopFn = null;
+  function stop() { if (stopFn) { var f = stopFn; stopFn = null; f(); } }
+  function start() { stop(); stopFn = run() || null; }
+  start();
+  return { start: start, stop: stop };
+
+function run() {
+  var dead = false, offs = [];
+  function on(t, type, fn) { t.addEventListener(type, fn); offs.push(function () { t.removeEventListener(type, fn); }); }
+  function teardown() {
+    dead = true; offs.forEach(function (f) { f(); });
+    if (raf) cancelAnimationFrame(raf);
+    try { var lc = gl && gl.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext(); } catch (e) {}   // give the GPU memory back
+  }
   var hero = document.querySelector('[data-organoid]');
   if (!hero) return;
   var glc = hero.querySelector('.org-gl'), dtc = hero.querySelector('.org-data'), fallback = hero.querySelector('.org-fallback');
@@ -74,8 +90,8 @@
   function showStill() { shown = false; ready = false; hero.classList.remove('is-ready'); if (fallback) fallback.hidden = false; placeStill(); }
   function giveUp() { showStill(); glc.remove(); if (dtc) dtc.remove(); }
   layout();
-  var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { layout(); if (reduce) draw(performance.now()); }, 120); });
-  if (!gl) { giveUp(); return; }
+  var rt; on(window, 'resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (!dead) { layout(); if (reduce) draw(performance.now()); } }, 120); });
+  if (!gl) { giveUp(); return teardown; }
   // the browser can drop the WebGL context (common on phones after backgrounding): fall back to the still image
   glc.addEventListener('webglcontextlost', function (e) {
     e.preventDefault(); showStill();
@@ -124,7 +140,7 @@
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
   var prog = gl.createProgram();
   try { gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); }
-  catch (err) { console.error(err); giveUp(); return; }
+  catch (err) { console.error(err); giveUp(); return teardown; }
   gl.useProgram(prog);
   var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -335,11 +351,14 @@
   };
   // while a page switch is running the hero holds its frame (leaving) or its still (arriving), so the
   // transition never competes with the canvas for frames
-  function loop(now) { if (!root.classList.contains('pt-active') && !root.classList.contains('pt-entering')) draw(now); raf = visible ? requestAnimationFrame(loop) : null; }
+  function loop(now) { if (dead) return; if (!root.classList.contains('pt-active') && !root.classList.contains('pt-entering')) draw(now); raf = visible ? requestAnimationFrame(loop) : null; }
 
   if (!reduce) {
     raf = requestAnimationFrame(loop);
-    new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible && !raf) raf = requestAnimationFrame(loop); }).observe(hero);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden && visible && !raf) raf = requestAnimationFrame(loop); });
+    var io = new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible && !raf && !dead) raf = requestAnimationFrame(loop); });
+    io.observe(hero); offs.push(function () { io.disconnect(); });
+    on(document, 'visibilitychange', function () { if (!document.hidden && visible && !raf && !dead) raf = requestAnimationFrame(loop); });
   }
+  return teardown;
+}
 })();

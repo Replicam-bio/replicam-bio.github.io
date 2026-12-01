@@ -1,6 +1,23 @@
 /* Replicam — site interactions: nav, reveals, page switcher, team bios */
 if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList.add('pt-preview');
-(function () {
+
+/* Pages are changed in place (see the page switcher): the parts of the site that belong to one page are set up
+   by bootPage() and register anything that outlives their elements (window/document listeners, observers) here,
+   so it can all be taken down before the next page's content goes in. */
+var ReplicamPage = (function () {
+  var offs = [];
+  return {
+    on: function (t, type, fn, o) {
+      if (t.addEventListener) { t.addEventListener(type, fn, o); offs.push(function () { t.removeEventListener(type, fn, o); }); }
+      else if (t.addListener) { t.addListener(fn); offs.push(function () { t.removeListener(fn); }); }   // older Safari media queries
+    },
+    keep: function (ob) { offs.push(function () { ob.disconnect(); }); return ob; },
+    end: function () { offs.splice(0).forEach(function (f) { try { f(); } catch (e) {} }); }
+  };
+})();
+function bootPage() { pageNav(); pageTeam(); }
+
+function pageNav() {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* Nav: compact capsule after the hero, mobile toggle */
@@ -267,17 +284,17 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       var y = window.scrollY, t = threshold();                   // desktop: compact after the hero
       setCompact(compact ? y > t - 80 : y > t);                  // small hysteresis: no flicking at the threshold
     };
-    window.addEventListener('scroll', onScroll, { passive: true }); onScroll(); started = true;
+    ReplicamPage.on(window, 'scroll', onScroll, { passive: true }); onScroll(); started = true;
     // crossing between the phone and desktop layouts (turning a tablet, resizing a window): put the bar in place at once
     var onMq = function () { started = false; pos = null; onScroll(); placeBg(); started = true; };
-    if (phoneMq.addEventListener) phoneMq.addEventListener('change', onMq); else if (phoneMq.addListener) phoneMq.addListener(onMq);
+    ReplicamPage.on(phoneMq, 'change', onMq);
     // the page can change height under a docked bar (more news posts, a team bio, late fonts): keep it in its slot
-    if (slot && window.ResizeObserver) new ResizeObserver(function () {
+    if (slot && window.ResizeObserver) ReplicamPage.keep(new ResizeObserver(function () {
       if (pos === 'dock' && !(document.documentElement.classList.contains('pt-active'))) { nav.style.top = slotTop() + 'px'; alignFoot(); }
       onScroll();
-    }).observe(document.body);
-    window.addEventListener('resize', placeBg);
-    window.addEventListener('load', placeBg);
+    })).observe(document.body);
+    ReplicamPage.on(window, 'resize', placeBg);
+    ReplicamPage.on(window, 'load', placeBg);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeBg);
     var toggle = nav.querySelector('.nav-toggle');
     toggle.addEventListener('click', function () {
@@ -290,13 +307,13 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
   }
 
   /* Reveal on scroll */
-  var io = new IntersectionObserver(function (entries) {
+  var io = ReplicamPage.keep(new IntersectionObserver(function (entries) {
     entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } });
-  }, { threshold: 0.15 });
+  }, { threshold: 0.15 }));
   document.querySelectorAll('.reveal, .panel').forEach(function (el) { io.observe(el); });
 
   var y = document.getElementById('year'); if (y) y.textContent = new Date().getFullYear();
-})();
+}
 
 /* ---------- Page switcher ----------
    A fissure in the shape of a large Replicam mark opens in the middle of the screen, showing the next page early,
@@ -311,6 +328,36 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
   var root = document.documentElement, body = document.body, nav = document.querySelector('.nav');
   var ORDER = ['index.html', 'products.html', 'technology.html', 'research.html', 'news.html', 'team.html'];
   var busy = false;
+
+  // ---- pages are changed in place: the next page's HTML is fetched (on hover, ahead of the click), and behind
+  // the animation its content replaces this page's; the address, title and history are updated as a page
+  // load would. Safari then shows no loading bar and keeps its toolbar colour. Anything unexpected (an error,
+  // a page that isn't one of ours, a slow network) falls back to an ordinary page load.
+  var docs = {};
+  function fetchPage(href) {
+    var k = href.split('#')[0];
+    if (!docs[k]) docs[k] = fetch(k, { credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok || !/text\/html/.test(r.headers.get('content-type') || '')) throw new Error('not a page');
+      return r.text();
+    }).catch(function (e) { delete docs[k]; throw e; });
+    return docs[k];
+  }
+  var shownPath = location.pathname;
+  try { history.scrollRestoration = 'manual'; } catch (e) {}
+  function saveY() { try { history.replaceState({ rc: 1, y: window.scrollY }, ''); } catch (e) {} }
+  // the scroll position is kept with each history entry, so back and forward return to where you were
+  if (history.state && history.state.rc && history.state.y) {
+    var navType = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0] || {}).type;
+    if (navType && navType !== 'navigate') window.scrollTo(0, history.state.y);
+  }
+  saveY();
+  var saveT = 0;
+  window.addEventListener('scroll', function () { if (!busy) { clearTimeout(saveT); saveT = setTimeout(saveY, 250); } }, { passive: true });
+  window.addEventListener('popstate', function (e) {
+    if (samePath(location.pathname) === samePath(shownPath)) return;         // only the #part changed: the browser scrolls
+    if (busy) { location.reload(); return; }
+    leave(location.href, { pop: true, y: e.state && e.state.rc ? e.state.y : 0 });
+  });
 
   function pageIndex(url) {
     var name = (url.pathname.split('/').pop() || 'index.html').toLowerCase();
@@ -361,6 +408,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     return u.href;
   }
   function makeNext(href) {
+    fetchPage(href).catch(function () {});
     if (pending && pending.href === href) return pending.el;
     if (pending) pending.el.remove();
     var i = pageIndex(new URL(href, location.href));
@@ -462,9 +510,9 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     });
   }
 
-  function leave(href) {
+  function leave(href, pop) {
     if (busy) return; busy = true;
-    var to = pageIndex(new URL(href, location.href)), from = pageIndex(location);
+    var to = pageIndex(new URL(href, location.href)), from = pageIndex({ pathname: shownPath });
     var dir = from >= 0 && to >= 0 && to < from ? -1 : 1;            // back in the menu order: the sides turn toward you
     var heroEl = document.querySelector('[data-organoid]');
     var snap = heroEl && heroEl.ptSnapshot ? heroEl.ptSnapshot() : null, hr = heroEl && heroEl.getBoundingClientRect();
@@ -541,27 +589,88 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     setTimeout(function () { if (busy) spec.cells[0].tile.style.clipPath = 'path("' + sides[0] + '")'; }, SDEL);   // the left copy takes its side as they part
     spec.cells.forEach(function (c) {
       var s = c.side, dx = s * (reach + vw * 0.3), dy = -s * vh * 0.1;
+      // one animation from the click on, holding still until the split: Safari stopped drawing the copies while
+      // they waited for a delayed animation to begin, and the next page showed through for a moment
+      var rest = 'perspective(1600px) translate3d(0,0,0) rotateY(0deg) rotateZ(0deg)';
       c.tile.animate([
-        { transform: 'perspective(1600px) translate3d(0,0,0) rotateY(0deg) rotateZ(0deg)' },
+        { transform: rest, easing: 'linear' },
+        { transform: rest, offset: SDEL / (SDEL + SD), easing: 'cubic-bezier(.45,0,.8,.4)' },
         { transform: 'perspective(1600px) translate3d(' + dx + 'px,' + dy + 'px,0) rotateY(' + s * dir * 38 + 'deg) rotateZ(' + s * 4 + 'deg)' }
-      ], { duration: SD, delay: SDEL, easing: 'cubic-bezier(.45,0,.8,.4)', fill: 'forwards' });
+      ], { duration: SDEL + SD, fill: 'forwards' });
     });
     // leave once the sides are off screen, with only the waiting page showing (see leaveNow)
-    setTimeout(function () { leaveNow(href, to); }, Math.max(MD, SDEL + SD));
+    setTimeout(function () { leaveNow(href, to, pop); }, Math.max(MD, SDEL + SD));
   }
 
   // Go to the next page once the pieces are off screen. They are hidden first: Safari can repaint a leaving
   // page while the next one loads, and pieces still in the page then flash back on screen in mid-flight.
-  function leaveNow(href, to) {
+  function leaveNow(href, to, pop) {
     document.querySelectorAll('.pt-tile, .pt-mark').forEach(function (el) { el.getAnimations().forEach(function (a) { a.cancel(); }); el.style.display = 'none'; });
-    try { sessionStorage.setItem('pt-enter', JSON.stringify({ to: to })); } catch (e) {}
-    window.location.href = href;
-    // if the navigation never happens (offline, stopped), put the page back
-    setTimeout(function () { try { sessionStorage.removeItem('pt-enter'); } catch (e) {} cleanup(); }, 5000);
+    var settled = false;
+    function load() {                            // the fallback: an ordinary page load, arriving with the same animation
+      if (settled) return; settled = true;
+      try { sessionStorage.setItem('pt-enter', JSON.stringify({ to: to })); } catch (e) {}
+      if (pop) window.location.reload(); else window.location.href = href;
+      // if the navigation never happens (offline, stopped), put the page back
+      setTimeout(function () { try { sessionStorage.removeItem('pt-enter'); } catch (e) {} cleanup(); }, 5000);
+    }
+    var slow = setTimeout(load, 4000);
+    fetchPage(href).then(function (html) {
+      if (settled) return; settled = true; clearTimeout(slow);
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      if (!doc.querySelector('main') || !doc.querySelector('.nav')) { settled = false; load(); return; }
+      if (!pop) { saveY(); history.pushState({ rc: 1, y: 0 }, '', href); }
+      try {
+        swapIn(doc);
+        window.scrollTo(0, pop ? pop.y || 0 : 0);
+        enter();
+      } catch (e) {                              // half-swapped: start this page afresh
+        location.reload();
+      }
+    }, function () { load(); });
+  }
+
+  // put the fetched page's content in place of this one's
+  function swapIn(doc) {
+    // the flown-away copies of the old page go first: the new page's scripts must only find the new page
+    document.querySelectorAll('.pt-tile, .pt-mark').forEach(function (el) { el.remove(); });
+    if (prep) { prep.dead = true; prep.mo.disconnect(); clearTimeout(prep.timer); prep = null; }
+    ReplicamPage.end();
+    if (window.ReplicamHero) window.ReplicamHero.stop();
+    document.title = doc.title;
+    ['meta[name="description"]', 'meta[name="robots"]', 'meta[property^="og:"]', 'meta[name^="twitter:"]', 'link[rel="canonical"]'].forEach(function (sel) {
+      document.head.querySelectorAll(sel).forEach(function (n) { n.remove(); });
+      doc.head.querySelectorAll(sel).forEach(function (n) { document.head.appendChild(document.importNode(n, true)); });
+    });
+    root.classList.remove('has-dock', 'has-dialog');
+    root.classList.add('pt-entering');           // the new content starts as the waiting card (see site.css)
+    body.getAnimations().forEach(function (a) { a.cancel(); });
+    body.removeAttribute('style');
+    body.className = doc.body.className;
+    while (body.firstChild) body.removeChild(body.firstChild);
+    Array.prototype.forEach.call(doc.body.childNodes, function (n) { body.appendChild(document.importNode(n, true)); });
+    shownPath = location.pathname;
+    nav = document.querySelector('.nav');
+    // scripts copied into a page don't run: run the page's own ones (not site.js, which is this file)
+    var startHero = false;
+    Array.prototype.slice.call(body.querySelectorAll('script')).forEach(function (old) {
+      var src = old.getAttribute('src') || '';
+      if (/site\.js/.test(src)) { old.remove(); return; }
+      if (/hero-organoid\.js/.test(src) && window.ReplicamHero) { old.remove(); startHero = true; return; }
+      var s = document.createElement('script');
+      Array.prototype.forEach.call(old.attributes, function (a) { s.setAttribute(a.name, a.value); });
+      s.text = old.text;
+      old.parentNode.replaceChild(s, old);
+    });
+    bootPage();
+    if (startHero) window.ReplicamHero.start();
+    var m = body.querySelector('main');           // for screen readers: the new page's content is where focus goes
+    if (m) { m.setAttribute('tabindex', '-1'); try { m.focus({ preventScroll: true }); } catch (e) {} }
   }
 
   function enter() {
     var vh = window.innerHeight;
+    busy = true;
     root.classList.add('pt-active');
     layer('pt-backdrop');
     var target = location.hash && hashTarget();
@@ -656,7 +765,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
 /* ---------- Team: press a person to open their bio under their row ----------
    One requestAnimationFrame loop drives the drawer's height, the slide of its content and any scroll
    compensation together, on one easing curve, so nothing drifts apart or jumps. */
-(function () {
+function pageTeam() {
   var team = document.querySelector('[data-team]');
   if (!team) return;
   var panel = team.querySelector('.team-bio'), notch = panel.querySelector('.team-bio-notch'), inner = panel.querySelector('.team-bio-inner');
@@ -785,14 +894,14 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     if (!m.hasAttribute('data-bio')) return;
     m.addEventListener('click', function () { if (openCard === m) close(false); else open(m); });
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openCard) close(true); });
+  ReplicamPage.on(document, 'keydown', function (e) { if (e.key === 'Escape' && openCard) close(true); });
   // a press anywhere outside the drawer closes it (pressing another person with a bio switches instead)
-  document.addEventListener('click', function (e) {
+  ReplicamPage.on(document, 'click', function (e) {
     if (!openCard || panel.contains(e.target)) return;
     if (e.target.closest && e.target.closest('button.member[data-bio]')) return;
     close(false);
   });
-  var rt; window.addEventListener('resize', function () {
+  var rt; ReplicamPage.on(window, 'resize', function () {
     clearTimeout(rt);
     rt = setTimeout(function () {
       if (!openCard) return;
@@ -801,4 +910,5 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       notchTo(openCard, true); panel.style.height = 'auto';
     }, 100);
   });
-})();
+}
+bootPage();

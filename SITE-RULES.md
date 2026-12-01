@@ -51,7 +51,9 @@ Posts are copied from Replicam's LinkedIn page into `news.html` (the News page) 
 ## 6. Page switcher
 
 - There is one switcher: a fissure in the shape of the Replicam mark opens, a see-through mark pulses once in salmon or CryoGlow blue (chosen at random, never the same colour three times running), then the page splits along the mark's diagonal and the two sides fly off. The next page waits behind at 92% and grows into place. (The tiles and folder-stack switchers were removed on 1 December 2026; they are in git history.)
-- The pieces that fly away must be removed before the next page loads. Safari flickers otherwise.
+- Pages are changed in place, not loaded: the next page's HTML is fetched (on hover, ahead of the click), its content replaces the current page's behind the animation, and the address, title, link-preview tags and history are updated. Safari then shows no loading bar and keeps its toolbar colour. Back and Forward return to where you were on each page. Anything unexpected (an error, a missing page, a slow network) falls back to an ordinary page load.
+- So: page-level code in `site.js` goes in a function called from `bootPage()`, and anything it attaches to `window` or `document` (listeners, observers) is registered with `ReplicamPage.on(...)` / `ReplicamPage.keep(...)`, so it is taken down before the next page goes in. Inline scripts inside a page's `<body>` are run again on arrival, so they must only touch that page's own elements. The hero animation is started and stopped through `window.ReplicamHero`.
+- The pieces that fly away must be removed before the next page goes in. Safari flickers otherwise, and the new page's scripts would find the old copies.
 - Never redraw a whole page copy on every frame of an animation. Chrome skips frames and the next page flickers through.
 - Anything that should disappear with the page during a switch must not use `visibility: visible`. Use opacity instead.
 - A page must never be left stuck if the switcher fails. Keep the safety nets in `site.js` and in the small script in each page's head.
