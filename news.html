@@ -18,7 +18,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/xn7gYHE41ni1AdIRggexSvfedN4.woff2" crossorigin>
 <link rel="stylesheet" href="assets/fonts/manrope.css">
-<link rel="stylesheet" href="assets/css/site.css?v=2026-12-01r">
+<link rel="stylesheet" href="assets/css/site.css?v=2026-12-01s">
 <script>document.documentElement.classList.add("js");try{var pe=sessionStorage.getItem("pt-enter");if(pe)document.documentElement.classList.add("pt-entering")}catch(e){}addEventListener("load",function(){setTimeout(function(){var c=document.documentElement.classList;if(c.contains("pt-entering"))c.remove("pt-entering","pt-active")},1500)});</script>
 </head>
 <body>
@@ -422,7 +422,7 @@
   </div>
 </section>
 
-<script src="assets/js/site.js?v=2026-12-01r" onerror="document.documentElement.className=''"></script>
+<script src="assets/js/site.js?v=2026-12-01s" onerror="document.documentElement.className=''"></script>
 <script>
 /* Blog: every tile the same size; "Read more" opens the whole post over the page */
 (function () {
@@ -437,6 +437,7 @@
     var img = p.querySelector('.post-media-img');
     if (img) { var i = img.cloneNode(); i.loading = 'eager'; box.appendChild(i); }
     ['.post-date', '.post-title', '.post-body'].forEach(function (s) { var n = p.querySelector(s); if (n) box.appendChild(n.cloneNode(true)); });
+    document.documentElement.classList.add('has-dialog');
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
     box.scrollTop = 0;
   }
@@ -448,6 +449,7 @@
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('post')) { e.preventDefault(); openPost(e.target); }
   });
   dlg.querySelector('.post-dialog-close').addEventListener('click', function () { dlg.close(); });
+  dlg.addEventListener('close', function () { document.documentElement.classList.remove('has-dialog'); });
   dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });   // a press on the backdrop
   list.querySelectorAll('.post').forEach(function (p) { p.tabIndex = 0; });
   var more = document.querySelector('[data-more]');

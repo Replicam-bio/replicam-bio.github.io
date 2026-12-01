@@ -541,9 +541,12 @@ html.has-dock .footer > img, html.has-dock .footer > .footer-cta, html.has-dock 
 .posts-more { display: flex; justify-content: center; margin-top: 40px; }
 .posts-more .btn[hidden] { display: none; }
 /* the whole post, opened over the page */
-.post-dialog { width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 0; border-radius: var(--radius); overflow: hidden; color: var(--ink); }
+.post-dialog { width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 48px); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: var(--radius); overflow: hidden; color: var(--ink); }
 .post-dialog::backdrop { background: rgba(31,31,31,.6); }
-.post-dialog-body { max-height: calc(100vh - 48px); overflow: auto; padding: 32px; display: flex; flex-direction: column; gap: 14px; }
+/* while a post is open the page behind stays still, so a swipe always scrolls the post (phones measure 100vh as the
+   largest screen, so the panel uses the visible height, 100dvh, where the browser knows it) */
+html.has-dialog, html.has-dialog body { overflow: hidden; }
+.post-dialog-body { max-height: calc(100vh - 48px); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 32px; display: flex; flex-direction: column; gap: 14px; }
 .post-dialog-body > * { flex: none; }   /* nothing in the open post shrinks; the panel scrolls instead */
 .post-dialog-body > img { width: 100%; height: auto; border-radius: 6px; margin-bottom: 6px; }
 .post-dialog .post-title { max-height: none; display: block; font-size: 24px; }
