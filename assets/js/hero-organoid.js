@@ -12,6 +12,9 @@
   // still frame for reduced motion, and inside the page-switch preview card (the real page animates once it arrives)
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('pt-preview');
   var DPR = Math.min(window.devicePixelRatio || 1, 1.75);
+  // phones get the smaller picture (…-sm attributes); the same rule as the preload links in the page head
+  var small = window.matchMedia('(max-width: 600px)').matches;
+  function pick(el, attr) { return (small && el.getAttribute(attr + '-sm')) || el.getAttribute(attr); }
   // the picture's shape, as the page states it (Products uses a wider slice than the other pages); updated from the
   // image itself once loaded. Starting from the wrong shape squeezed the Products still until the image arrived.
   var IMG_ASPECT = (fallback && +fallback.getAttribute('data-aspect')) || 1321 / 1189;
@@ -34,7 +37,7 @@
     st.right = 'auto'; st.bottom = 'auto'; st.objectFit = 'fill'; st.opacity = '0.72';
     fallback.classList.add('is-still'); fallback.hidden = false;
     // the page ships a tiny inline copy that paints on the first frame; swap in the full image once decoded
-    var full = fallback.getAttribute('data-full');
+    var full = pick(fallback, 'data-full');
     if (full && !fallback.__full) {
       fallback.__full = true;
       var big = new Image(); big.src = full;
@@ -181,10 +184,10 @@
   var key = hero.getAttribute('data-organoid-var') || 'ORGANOID_SLICE';
   if (location.protocol === 'file:' && !window[key] && hero.getAttribute('data-organoid-js')) {
     var sc = document.createElement('script'); sc.src = hero.getAttribute('data-organoid-js');
-    sc.onload = function () { img.src = window[key] || hero.getAttribute('data-organoid'); };
-    sc.onerror = function () { img.src = hero.getAttribute('data-organoid'); };
+    sc.onload = function () { img.src = window[key] || pick(hero, 'data-organoid'); };
+    sc.onerror = function () { img.src = pick(hero, 'data-organoid'); };
     document.body.appendChild(sc);
-  } else img.src = (location.protocol === 'file:' && window[key]) || hero.getAttribute('data-organoid');
+  } else img.src = (location.protocol === 'file:' && window[key]) || pick(hero, 'data-organoid');
 
   // ---------- network bursts ----------
   var burst = { start: -1, o: [0.5, 0.5], next: 1800 };

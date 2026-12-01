@@ -5,11 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blog — Replicam</title>
 <meta name="description" content="News, publications and updates from Replicam.">
+<meta name="robots" content="noindex">   <!-- PRE-LAUNCH: remove this line on every page when the placeholders are gone (see SITE-RULES.md) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Replicam">
+<meta property="og:title" content="Blog — Replicam">
+<meta property="og:description" content="News, publications and updates from Replicam.">
+<meta property="og:url" content="https://replicam-bio.github.io/blog.html">
+<meta property="og:image" content="https://replicam-bio.github.io/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/xn7gYHE41ni1AdIRggexSvfedN4.woff2" crossorigin>
 <link rel="stylesheet" href="assets/fonts/manrope.css">
-<link rel="stylesheet" href="assets/css/site.css?v=2026-12-01g">
-<script>document.documentElement.classList.add("js");try{var pe=sessionStorage.getItem("pt-enter");if(pe){document.documentElement.classList.add("pt-entering");if(pe.indexOf('"tiles"')>0)document.documentElement.classList.add("pt-tiles")}}catch(e){}</script>
+<link rel="stylesheet" href="assets/css/site.css?v=2026-12-01h">
+<script>document.documentElement.classList.add("js");try{var pe=sessionStorage.getItem("pt-enter");if(pe){document.documentElement.classList.add("pt-entering");if(pe.indexOf('"tiles"')>0)document.documentElement.classList.add("pt-tiles")}}catch(e){}addEventListener("load",function(){setTimeout(function(){var c=document.documentElement.classList;if(c.contains("pt-entering"))c.remove("pt-entering","pt-tiles","pt-active")},1500)});</script>
 </head>
 <body>
 
@@ -34,7 +44,7 @@
 
 <main>
   <section class="hero dark hero-photo" id="top">
-    <img class="hero-photo-img" src="assets/img/product-organoids.jpg" alt="Brain organoid cluster, cell nuclei glowing cyan on black" width="1184" height="1184">
+    <img class="hero-photo-img" fetchpriority="high" src="assets/img/product-organoids.jpg" alt="Brain organoid cluster, cell nuclei glowing cyan on black" width="1184" height="1184">
     <div class="hero-content">
       <div class="wrap hero-row">
         <div>
@@ -412,7 +422,7 @@
   </div>
 </section>
 
-<script src="assets/js/site.js?v=2026-12-01g" onerror="document.documentElement.className=''"></script>
+<script src="assets/js/site.js?v=2026-12-01h" onerror="document.documentElement.className=''"></script>
 <script>
 /* Blog: every tile the same size; "Read more" opens the whole post over the page */
 (function () {

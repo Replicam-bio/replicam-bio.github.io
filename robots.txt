@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://replicam-bio.github.io/sitemap.xml

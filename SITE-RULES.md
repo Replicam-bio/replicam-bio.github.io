@@ -1,0 +1,88 @@
+# Replicam website: rules for working on the site
+
+These are the rules to follow whenever the site is changed. They record the decisions made while building it.
+
+## 1. How the site is built and published
+
+- The site is plain HTML, CSS and JavaScript. There is no build step and no outside scripts, trackers, fonts or frameworks. Keep it that way.
+- It is published by GitHub Pages from the `main` branch of `Replicam-bio/replicam-bio.github.io`, at https://replicam-bio.github.io/. A push to `main` goes live within a minute or two.
+- Pages: `index.html` (Home), `products.html`, `technology.html`, `articles.html`, `blog.html`, `team.html`. `about.html` and `contact.html` only redirect to the Team page. `404.html` is the "page not found" page.
+- The menu order is fixed: Home, Products, Technology, Articles, Blog, Team, then the pink "Contact us" button. The same links are in the footer. If a page is added, add it to the menu and footer on every page, to `ORDER` in `assets/js/site.js`, and to `sitemap.xml`.
+- "Contact us" is a `mailto:info@replicam.bio` link. There is no contact form.
+
+## 2. Before every push
+
+1. **Bump the version tag.** Every page loads `site.css`, `site.js` and `hero-organoid.js` with `?v=…` at the end. If any of those three files changed, change the tag on all pages (and in `404.html`) to a new value, for example the date plus a letter. Without this, browsers can show old code for up to 10 minutes.
+2. **Test in two browsers.** Check Chrome and Safari at desktop, tablet (about 820 px) and phone (about 390 px) widths. There must be no sideways scrolling and no console errors.
+3. **Test a page switch** in both browsers, including Team to Articles and anything to Products. Nothing may flicker or jump.
+4. **Retake the switcher snapshots** if the top of a page changed (see section 6).
+5. Commit with a short message that says what changed for a visitor.
+
+## 3. Before the public launch
+
+The site currently tells search engines not to list it, because placeholders are still showing. At launch:
+
+1. Replace every placeholder block (marked with the `ph` classes and a "Placeholder" tag) and the disabled "Whitepaper · coming soon" button.
+2. Remove the line `<meta name="robots" content="noindex">` from the six pages. Keep it in `404.html`, `about.html` and `contact.html`.
+3. If the site moves to its own domain, replace `https://replicam-bio.github.io/` with the new address in: the `og:url` and `og:image` tags on every page, `sitemap.xml` and `robots.txt`.
+4. Only one Replicam site should be public. Retire or redirect the old one.
+
+## 4. Text and content
+
+- Do not publish funding sources or downloadable PDFs until this is decided otherwise.
+- Team order on the Team page: Lakatos, Sheng, Flautner, Clark first, then the others by last name.
+- Videos are placeholders until they are on YouTube. Embed from YouTube only when a real video exists.
+- Placeholders stay visible on purpose so missing content is obvious. Never hide one; replace it.
+- Each page needs its own `<title>`, description, and matching `og:title` and `og:description`.
+
+## 5. Blog
+
+Posts are copied from Replicam's LinkedIn page into `blog.html` by hand. For each new post:
+
+- Add it at the top of the list. Only Replicam's own posts go in; reposts are left out.
+- The first sentence becomes the title. The rest becomes the body. Leave out hashtags.
+- Links: never show a web address. Show `[Link]` and make it open the real destination. Replace LinkedIn short links (`lnkd.in`) with the address they lead to.
+- Do not add a "View on LinkedIn" link.
+- Pictures: save to `assets/img/blog/<post id>-1.jpg`. Use only pictures that are part of the post, not LinkedIn's automatic preview of a linked article. A post with no picture is text only; never add a filler picture.
+- Each picture must fill its area with no dark edges. Set its framing (`--l`, `--t`, `--w`, `--h` on the image) so that as little text as possible is cut off.
+- Keep 12 posts visible. Mark older ones `hidden`; "Show more posts" reveals them 12 at a time.
+- Layout: posts are listed one below the other, picture in a left column a third of the width, text on the right. All rows are the same height. Hovering gives a salmon border and a grey shadow.
+
+## 6. Page switcher
+
+- Three switchers exist. `logo` is the default; `tiles` and `stack` are kept as options. A visitor can pick one by adding `?switcher=logo`, `?switcher=tiles` or `?switcher=stack` to an address. Do not remove the other two.
+- Logo switcher: a fissure in the shape of the Replicam mark opens, a see-through mark pulses once in salmon or CryoGlow blue (chosen at random, never the same colour three times running), then the page splits along the mark's diagonal.
+- The pieces that fly away must be removed before the next page loads. Safari flickers otherwise.
+- Never redraw a whole page copy on every frame of an animation. Chrome skips frames and the next page flickers through.
+- Anything that should disappear with the page during a switch must not use `visibility: visible`. Use opacity instead.
+- A page must never be left stuck if the switcher fails. Keep the safety nets in `site.js` and in the small script in each page's head.
+- Visitors who ask for reduced motion get a plain cross-fade.
+- Snapshots: `assets/img/snap-<page>-d.jpg` (1200×750) and `-m.jpg` (390×844) show the top of each page with the menu hidden. Retake them when a page's hero changes.
+
+## 7. Pictures and speed
+
+- The organoid hero pictures are WebP in two sizes: full size for desktop and a 960 px wide `-960` version for screens up to 600 px. If a hero picture is replaced, make both sizes, and keep the `data-aspect` value on the page equal to the picture's width divided by its height.
+- The original `.jpg` hero files stay in the repo. They are the source for the WebP files.
+- Give every picture a `width` and `height`. Add `loading="lazy"` to pictures below the first screen. Hero pictures load first (`fetchpriority="high"`).
+- Keep new pictures under about 200 KB where possible.
+- Every picture needs `alt` text, or `alt=""` if it is decoration.
+
+## 8. Look and feel
+
+- Colours: Event Horizon `#1F1F1F` (dark ground), Quark Blush `#FD92A3` (salmon; highlights only), CryoGlow `#8EEEFF` (light blue). Font: Manrope, served from the site itself.
+- The Replicam logo sits in the same top-left position on every page.
+- The small salmon square in the menu marks the current page.
+
+## 9. Security and privacy
+
+- Never commit passwords, keys or tokens. The repo is public.
+- No third-party scripts, cookies, analytics or embedded forms without an explicit decision.
+- Scripts must only handle the site's own content. Never write text from the address bar or any outside source into the page.
+- Links to other sites open in the same tab and carry `rel="noopener"`.
+- HTTPS only. Every address in the site must start with `https://` or be relative.
+
+## 10. Housekeeping
+
+- `404.html` can be shown at any address, so every path in it must start with `/`.
+- `assets/js/*.data.js` files are only for opening the pages straight from a folder. They are not published and must stay out of git.
+- Unused files go to `redesign/_unused/` outside the repo rather than being deleted without asking.

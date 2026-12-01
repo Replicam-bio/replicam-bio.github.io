@@ -305,7 +305,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     // land exactly where the preview card was showing (anchor target, sections already revealed).
     // html.pt-entering keeps every section revealed from the very first paint; the ones on screen are
     // fixed as revealed before that class goes, so nothing blinks during the hand-over
-    var target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    var target = location.hash && hashTarget();
     if (target) {                                  // measured from offsets: the page is still transformed here
       for (var top = 0, n = target; n && n !== body; n = n.offsetParent) top += n.offsetTop;
       window.scrollTo({ top: top, behavior: 'instant' });
@@ -631,7 +631,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     var vh = window.innerHeight;
     root.classList.add('pt-active');
     layer('pt-backdrop');
-    var target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    var target = location.hash && hashTarget();
     if (target) {
       for (var top = 0, n = target; n && n !== body; n = n.offsetParent) top += n.offsetTop;
       window.scrollTo({ top: top, behavior: 'instant' });
@@ -652,6 +652,11 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       { transform: 'scale(1)', clipPath: 'inset(' + y + 'px 0 ' + rest + 'px 0 round 0px)' }
     ], { duration: 400, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'both' });
     a.onfinish = function () { cleanup(); };
+  }
+
+  // the element a #link points at, if any (a malformed # in the address must not stop the page arriving)
+  function hashTarget() {
+    try { return location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null; } catch (e) { return null; }
   }
 
   function cleanup() {
@@ -712,7 +717,8 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
 
   var info = null;
   try { var raw = sessionStorage.getItem('pt-enter'); sessionStorage.removeItem('pt-enter'); if (raw) info = JSON.parse(raw); } catch (e) {}
-  if (info) enter(info); else root.classList.remove('pt-entering');
+  // if anything goes wrong while arriving, show the page as it is rather than leave it shrunk and unscrollable
+  if (info) { try { enter(info); } catch (e) { cleanup(); } } else root.classList.remove('pt-entering');
 })();
 
 /* ---------- Team: press a person to open their bio under their row ----------
