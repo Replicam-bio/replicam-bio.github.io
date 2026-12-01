@@ -232,6 +232,8 @@ h1, h2, h3, p { margin: 0; }
 
 /* ---------- Contact / footer ---------- */
 .contact-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
+/* the closing section: the headline, with its button below it on the left */
+.contact-row:has(.btn) { flex-direction: column; align-items: flex-start; gap: 36px; }
 .contact-row .btn { flex: none; white-space: nowrap; }
 .contact-title { font-size: clamp(44px, 7vw, 96px); line-height: 1; font-weight: 500; letter-spacing: -0.03em; }
 .contact-title span { color: var(--blush); }
