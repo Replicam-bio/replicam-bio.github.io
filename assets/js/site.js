@@ -151,8 +151,8 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
   var MODE = 'logo';
   try {
     var qm = /[?&]switcher=(stack|tiles|logo)\b/.exec(location.search);
-    if (qm) localStorage.setItem('pt-switcher', qm[1]);
-    MODE = localStorage.getItem('pt-switcher') || MODE;
+    if (qm) localStorage.setItem('pt-switcher-2', qm[1]);
+    MODE = localStorage.getItem('pt-switcher-2') || MODE;
   } catch (e) {}
 
   function pageIndex(url) {
