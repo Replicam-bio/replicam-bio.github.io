@@ -105,8 +105,8 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       if (hero) t = Math.min(t, hero.offsetTop + hero.offsetHeight - 280);
       return Math.max(80, t);
     }
-    // Docking: when the footer comes into view, the full bar flies down and takes the place of the footer's own
-    // logo, links and Contact us button (a slot the bar's size is made for it); scrolling back up, it flies home.
+    // Docking: when the footer comes into view, the full bar moves down and takes the place of the footer's own
+    // logo, links and Contact button (a slot the bar's size is made for it); scrolling back up, it goes home.
     // Docked, the bar is positioned in the page (absolute), so it scrolls with the footer like part of it.
     var foot = document.querySelector('.footer'), slot = null, docked = false, flight = null, started = false;
     if (foot) {
@@ -130,21 +130,13 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       var r = slot.getBoundingClientRect(), vh = window.innerHeight;
       return docked ? r.top < vh + 24 : r.bottom < vh - 8;        // in: the slot is fully in view; out: it has left it
     }
-    // How the bar gets there: 'beam' (default: it dissolves in a shimmer and materialises at the other end) or
-    // 'fly' (it flies across the page). ?dock=beam or ?dock=fly on any address chooses, remembered in that browser.
-    var DOCK = 'beam';
-    try {
-      var dq = /[?&]dock=(beam|fly)\b/.exec(location.search);
-      if (dq) localStorage.setItem('pt-dock', dq[1]);
-      DOCK = localStorage.getItem('pt-dock') || DOCK;
-    } catch (e) {}
+    // The bar gets there by a transporter effect: it dissolves in a shimmer and materialises at the other end
     var beam = null;
     function setDock(d) {
       docked = d;
-      var from = nav.getBoundingClientRect().top;                 // where the bar is now, mid-flight included
       if (flight) { flight.cancel(); flight = null; }
       if (beam) beam.stop();
-      var useBeam = started && DOCK === 'beam' && !reduce && !!nav.animate;
+      var useBeam = started && !reduce && !!nav.animate;
       var echo = useBeam ? beamEcho() : null;                     // a copy of the bar where it was, to dissolve
       nav.classList.toggle('is-docked', d);
       if (d) {
@@ -157,14 +149,8 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
         setCompact(y > t, useBeam);
       }
       if (useBeam) { beam = beamUp(echo); return; }
-      if (!started || !nav.animate) return;
-      var to = nav.getBoundingClientRect().top;
-      if (reduce) { flight = nav.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); return; }
-      flight = nav.animate([
-        { transform: 'translate3d(0,' + (from - to) + 'px,0)' },
-        { transform: 'translate3d(0,0,0)' }
-      ], { duration: 420, easing: 'cubic-bezier(.65,0,.35,1)' });
-      flight.onfinish = function () { flight = null; };
+      // reduced motion: the bar just fades in at its new place
+      if (started && nav.animate) { flight = nav.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); flight.onfinish = function () { flight = null; }; }
     }
     // ---- the transporter effect (1 s): the old bar shimmers away, the new one shimmers into being ----
     function beamEcho() {
@@ -279,28 +265,19 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
   var y = document.getElementById('year'); if (y) y.textContent = new Date().getFullYear();
 })();
 
-/* ---------- Page switcher: folder stack in menu order ----------
-   Home → Products → Technology → Articles → Blog → Team.
-   Leave: the page shrinks into its place in the stack, the stack moves to the destination
-   (forward: sheets in front drop away downward; backward: they come back up from below),
-   the destination settles in front. Enter: the new page grows from that sheet to full screen. */
+/* ---------- Page switcher ----------
+   A fissure in the shape of a large Replicam mark opens in the middle of the screen, showing the next page early,
+   while a see-through mark (Quark Blush or CryoGlow) pulses once over it and fades; a moment later the page splits
+   along the mark's own diagonal and the two sides fly off to the left and right, turning like cards. Behind them
+   the next page waits at 92% size (a snapshot with a live preview loaded on hover) and grows into place.
+   The two sides are whole-screen copies of the page, built ahead while the pointer rests on a link. */
 (function () {
   if (document.documentElement.classList.contains('pt-preview') || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate) {
     document.documentElement.classList.remove('pt-entering'); return;
   }
   var root = document.documentElement, body = document.body, nav = document.querySelector('.nav');
   var ORDER = ['index.html', 'products.html', 'technology.html', 'articles.html', 'blog.html', 'team.html'];
-  var LAST = ORDER.length - 1;                   // the stack ends with Team
   var busy = false;
-  // Which page switcher: 'logo' (the Replicam mark lifts out of the page in brand colour and the two sides part along its
-  // diagonal), 'tiles' (the screen breaks into a grid of tiles that twist away to the sides) or 'stack' (the folder stack).
-  // Adding ?switcher=logo, ?switcher=tiles or ?switcher=stack to any address overrides this, and is remembered in that browser.
-  var MODE = 'logo';
-  try {
-    var qm = /[?&]switcher=(stack|tiles|logo)\b/.exec(location.search);
-    if (qm) localStorage.setItem('pt-switcher-2', qm[1]);
-    MODE = localStorage.getItem('pt-switcher-2') || MODE;
-  } catch (e) {}
 
   function pageIndex(url) {
     var name = (url.pathname.split('/').pop() || 'index.html').toLowerCase();
@@ -308,14 +285,6 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
   }
   function snapSrc(i) { return 'assets/img/snap-' + ORDER[i].replace('.html', '') + (window.innerWidth < 700 ? '-m' : '-d') + '.jpg'; }
 
-  // stack geometry: k = (sheet index − front position). k ≥ 0 sits in the stack (further back = smaller, higher);
-  // −1 < k < 0 is a sheet dropping away below; k ≤ −1 is off screen.
-  function slot(k, vh) {
-    if (k >= 0) return { ty: vh * (0.13 - 0.03 * k), s: 0.88 - 0.035 * k };   // all five edges stay on screen
-    var p = Math.min(1, -k);
-    return { ty: vh * (0.13 + 1.05 * p), s: 0.88 };
-  }
-  function easeInOut(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
 
   function layer(cls, html) {
@@ -371,147 +340,22 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     return el;
   }
 
-  function leave(href, ev) {
-    if (MODE === 'logo') { leaveLogo(href); return; }
-    if (MODE === 'tiles') { leaveTiles(href); return; }
-    if (busy) return; busy = true;
-    var to = pageIndex(new URL(href, location.href)), from = pageIndex(location);
-    if (to < 0) to = 0;
-    if (from < 0 || from === to) from = to > 0 ? to - 1 : to + 1;
-    var vh = window.innerHeight, y = window.scrollY, docH = body.scrollHeight;
-    var clip = function (r) { return 'inset(' + y + 'px 0 ' + Math.max(0, docH - y - vh) + 'px 0 round ' + r + 'px)'; };
-    body.style.transformOrigin = '50% ' + y + 'px';
-    pinNav(); root.classList.add('pt-active');
-    var back = layer('pt-backdrop');
-
-    // build the stack: the real page stands in for its own sheet
-    var dest = makeNext(href); dest.style.visibility = ''; pending = null;
-    var sheets = [];
-    for (var i = 0; i <= LAST; i++) {
-      if (i === from) { sheets[i] = body; continue; }
-      sheets[i] = i === to ? dest : sheet(i);
-    }
-    // Travel: the stack behind advances with f; each sheet that leaves (forward) or returns (backward)
-    // has its own drop, started a fraction of a drop after the previous one, so they overlap.
-    var DROP = 650, STAG = 280, steps = Math.abs(to - from), dir = to > from ? 1 : -1;
-    var TRAVEL = DROP + STAG * (steps - 1), OFF = vh * 1.18;
-    function lerp(a, b, t) { return a + (b - a) * t; }
-    function drop(n, t) { return easeInOut(Math.max(0, Math.min(1, (t - n * STAG) / DROP))); }
-    function apply(el, ty, sc, z, shrink) {
-      if (el === body) {
-        body.style.transform = 'translateY(' + ty + 'px) scale(' + sc + ')';
-        body.style.clipPath = clip(16 * shrink); body.style.zIndex = z;
-      } else { el.style.transform = 'translateY(' + ty + 'px) scale(' + sc + ')'; el.style.zIndex = z; }
-    }
-    function place(f, shrink, t) {             // shrink: 0 = page still full screen, 1 = in the stack
-      for (var i = 0; i <= LAST; i++) {
-        var k = Math.max(0, i - f), s = slot(k, vh), ty = s.ty, sc = s.s, z = 100 - Math.round((i - f) * 10);
-        if (i < Math.min(from, to)) { apply(sheets[i], OFF, s.s, 0, 1); continue; }   // earlier pages not on the route stay out of sight below
-        if (t !== undefined) {
-          if (dir > 0 && i >= from && i < to) ty = lerp(s.ty, OFF, drop(i - from, t));            // falls away
-          if (dir < 0 && i >= to && i < from) { ty = lerp(OFF, s.ty, drop(from - 1 - i, t)); z = 100 - Math.round((i - to) * 10) + 50; } // comes back up
-        } else if (dir < 0 && i >= to && i < from) ty = OFF;                                       // waiting below
-        if (sheets[i] === body) apply(body, ty * shrink, 1 - (1 - sc) * shrink, z, shrink);
-        else apply(sheets[i], ty, sc, z, 1);
-      }
-    }
-    place(from, 0);
-    back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'forwards' });
-
-    var SHRINK = 480, t0 = performance.now();
-    (function frame(now) {
-      var t = now - t0;
-      if (t < SHRINK) { place(from, easeOut(t / SHRINK)); }
-      else {
-        var tt = Math.min(TRAVEL, t - SHRINK), p = tt / TRAVEL;
-        place(from + (to - from) * easeInOut(p), 1, tt);
-        if (p >= 1) {
-          setTimeout(function () {
-            try { sessionStorage.setItem('pt-enter', JSON.stringify({ to: to })); } catch (e) {}
-            window.location.href = href;
-            // if the navigation never happens (offline, stopped), put the page back instead of leaving it in the stack
-            setTimeout(function () { try { sessionStorage.removeItem('pt-enter'); } catch (e) {} cleanup(); }, 5000);
-          }, 60);
-          return;
-        }
-      }
-      requestAnimationFrame(frame);
-    })(t0);
-  }
-
-  function enter(info) {
-    if (info && info.mode === 'tiles') { enterTiles(); return; }
-    var vh = window.innerHeight, to = info && typeof info.to === 'number' ? info.to : pageIndex(location);
-    root.classList.add('pt-active');
-    var back = layer('pt-backdrop');
-    // the rest of the stack, behind the arriving page
-    if (to >= 0) for (var i = to + 1; i <= LAST; i++) {
-      var s = slot(i - to, vh), el = sheet(i);
-      el.style.transform = 'translateY(' + s.ty + 'px) scale(' + s.s + ')'; el.style.zIndex = 100 - (i - to) * 10;
-    }
-    // land exactly where the preview card was showing (anchor target, sections already revealed).
-    // html.pt-entering keeps every section revealed from the very first paint; the ones on screen are
-    // fixed as revealed before that class goes, so nothing blinks during the hand-over
-    var target = location.hash && hashTarget();
-    if (target) {                                  // measured from offsets: the page is still transformed here
-      for (var top = 0, n = target; n && n !== body; n = n.offsetParent) top += n.offsetTop;
-      window.scrollTo({ top: top, behavior: 'instant' });
-    }
-    document.querySelectorAll('.reveal').forEach(function (el) {
-      var r = el.getBoundingClientRect();
-      if (r.top < vh * 1.1 && r.bottom > 0) { el.style.transition = 'none'; el.classList.add('is-in'); requestAnimationFrame(function () { requestAnimationFrame(function () { el.style.transition = ''; }); }); }
-      else { el.style.transition = 'none'; requestAnimationFrame(function () { requestAnimationFrame(function () { el.style.transition = ''; }); }); }
-    });
-    root.classList.remove('pt-entering');
-    pinNav();
-    var y = window.scrollY, rest = Math.max(0, body.scrollHeight - y - vh);
-    body.style.transformOrigin = '50% ' + y + 'px';
-    body.style.zIndex = 200;
-    var a = body.animate([
-      { transform: 'translateY(' + vh * 0.13 + 'px) scale(.88)', clipPath: 'inset(' + y + 'px 0 ' + rest + 'px 0 round 16px)' },
-      { transform: 'translateY(0) scale(1)', clipPath: 'inset(' + y + 'px 0 ' + rest + 'px 0 round 0px)' }
-    ], { duration: 700, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'both' });
-    a.onfinish = function () { cleanup(); };
-  }
-
-  /* ---------- Tiles switcher: the screen breaks into a grid of tiles that twist away to the sides ----------
-     Each tile is a copy of the page cut to one cell of the grid, so together they look exactly like the
-     screen; the tiles part down the middle: the left half flies out to the left, the right half to the
-     right, the middle first. Each tile turns like a card as it goes (outer edge away going forward, toward
-     you going back), and some catch a brand-tinted gleam (Quark Blush on the left, CryoGlow on the right).
-     Behind them the next page waits at 92% size, and grows into place once it has loaded.
-     Speed: the tiles are built ahead while the pointer rests on a link (for a tap, as they go), and they
-     take over the screen a few per frame, middle first, the real page still showing where a tile hasn't
-     yet: so a click starts moving at once, and no frame has the whole grid to draw. */
   var CARD = 0.92;                               // size of the waiting page
-  var prep = null;                               // tiles built ahead for the screen as it is now
+  var prep = null;                               // the two copies, built ahead for the screen as it is now
 
-  function gridSpec() {
-    var vw = window.innerWidth, vh = window.innerHeight, phone = vw < 700;
-    var cols = phone ? 6 : 12, rows = phone ? 10 : 8, xs = [], ys = [], i, j;
-    if (MODE === 'logo') { cols = 1; rows = 1; }
-    // whole-pixel cell edges, so neighbouring tiles meet without a seam
-    for (i = 0; i <= cols; i++) xs.push(Math.round(vw * i / cols));
-    for (j = 0; j <= rows; j++) ys.push(Math.round(vh * j / rows));
-    var mainEl = body.querySelector('main'), cells = [];
-    if (MODE === 'logo') cells = [-1, 1].map(function (sd, n) {   // logo switcher: two whole-screen copies, the left and right sides
-      return { i: n, j: 0, box: { left: 0, right: vw, top: 0, bottom: vh }, side: sd, mid: 0 };
-    });
-    else for (j = 0; j < rows; j++) for (i = 0; i < cols; i++) {
-      var cx = (xs[i] + xs[i + 1]) / 2;
-      cells.push({ i: i, j: j, box: { left: xs[i], right: xs[i + 1], top: ys[j], bottom: ys[j + 1] },
-        side: cx < vw / 2 ? -1 : 1, mid: Math.abs(cx - vw / 2) / (vw / 2) });
-    }
-    cells.sort(function (a, b) { return a.mid - b.mid; });          // middle first: the order they are built and leave
+  // the screen as it is: two whole-screen copies of the page (the left and right sides of the split)
+  function pageSpec() {
+    var vw = window.innerWidth, vh = window.innerHeight, mainEl = body.querySelector('main');
     return {
-      vw: vw, vh: vh, y: window.scrollY, phone: phone, pageW: document.documentElement.clientWidth, cells: cells,
+      vw: vw, vh: vh, y: window.scrollY, pageW: document.documentElement.clientWidth,
+      cells: [-1, 1].map(function (sd, n) { return { i: n, box: { left: 0, right: vw, top: 0, bottom: vh }, side: sd }; }),
       pageBg: getComputedStyle(body).backgroundColor,
       navTop: nav ? nav.getBoundingClientRect().top + window.scrollY : 0,   // the fixed header, pinned in the copies
       sections: mainEl ? Array.prototype.map.call(mainEl.children, function (c) { var r = c.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: r.height }; }) : []
     };
   }
 
-  // one tile: a copy of the page, shifted so this cell's piece shows, in a layer the size of the cell
+  // one side: a copy of the page as it shows on screen, in a layer the size of the screen
   function buildCell(spec, cell) {
     var box = cell.box, page = document.createElement('div');
     page.className = 'pt-page';
@@ -550,121 +394,29 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     gl.replaceWith(c); cell.gl = c;
   }
 
-  // Build the tiles ahead, a few at a time between frames, while the pointer rests on a link.
-  // Anything that changes the screen (scrolling, resizing, any change to the page) throws them away.
+  // Build the copies ahead while the pointer rests on a link. Anything that changes the screen (scrolling,
+  // resizing, any change to the page) throws them away.
   function discardPrep() {
     if (!prep) return;
     prep.dead = true; prep.mo.disconnect(); clearTimeout(prep.timer);
     prep.spec.cells.forEach(function (c) { if (c.tile) c.tile.remove(); });
     prep = null;
   }
-  function prepareTiles() {
-    if (MODE === 'stack' || busy || prep) return;
-    var p = { spec: gridSpec(), built: 0, dead: false };
+  function prepare() {
+    if (busy || prep) return;
+    var p = { spec: pageSpec(), built: 0, dead: false };
     p.mo = new MutationObserver(function () { if (!busy) discardPrep(); });
     p.mo.observe(body, { subtree: true, childList: true, attributes: true, characterData: true });
     prep = p;
     (function chunk() {
       if (p.dead || busy) return;
-      var t = performance.now();
-      while (p.built < p.spec.cells.length && performance.now() - t < 6) buildCell(p.spec, p.spec.cells[p.built++]);
+      buildCell(p.spec, p.spec.cells[p.built++]);
       if (p.built < p.spec.cells.length) p.timer = setTimeout(chunk, 16);
     })();
   }
   window.addEventListener('scroll', function () { if (prep && !busy) discardPrep(); }, { passive: true });
   window.addEventListener('resize', function () { if (prep && !busy) discardPrep(); });
 
-  function leaveTiles(href) {
-    if (busy) return; busy = true;
-    var to = pageIndex(new URL(href, location.href)), from = pageIndex(location);
-    var dir = from >= 0 && to >= 0 && to < from ? -1 : 1;            // back in the menu order: the tiles turn toward you
-    var heroEl = document.querySelector('[data-organoid]');
-    var snap = heroEl && heroEl.ptSnapshot ? heroEl.ptSnapshot() : null, hr = heroEl && heroEl.getBoundingClientRect();
-    var p = prep;
-    if (p) { p.mo.disconnect(); clearTimeout(p.timer); prep = null; }
-    root.classList.add('pt-active', 'pt-tiles');
-    // the tiles built ahead fit only the screen as it still is (hiding the scrollbar can change the width)
-    if (p && (p.spec.y !== window.scrollY || p.spec.vw !== window.innerWidth || p.spec.vh !== window.innerHeight || p.spec.pageW !== document.documentElement.clientWidth)) {
-      prep = p; p.dead = false; discardPrep(); p = null;
-    }
-    var spec = p ? p.spec : gridSpec(), cells = spec.cells, vw = spec.vw, phone = spec.phone;
-    layer('pt-backdrop');
-    var card = makeNext(href); card.style.visibility = ''; pending = null;
-    card.classList.add('pt-card'); card.style.zIndex = 2; card.style.transform = 'scale(' + CARD + ')';
-
-    // timing: the middle parts first and the gap widens to the edges, with a little randomness
-    var SPREAD = phone ? 190 : 250;
-    function rnd() { return Math.random(); }
-    cells.forEach(function (c) {
-      c.delay = c.mid * SPREAD + rnd() * 70;
-      c.dur = (420 + rnd() * 140) * (phone ? 0.85 : 1);
-    });
-    var t0 = performance.now(), launched = 0, rank = 0, ends = [];
-
-    function launch(c) {
-      var w = c.box.right - c.box.left, h = c.box.bottom - c.box.top, s = c.side;
-      paintHero(c, snap, hr);
-      c.tile.style.visibility = '';
-      var wait = Math.max(0, c.delay - (performance.now() - t0)), z = 1000 + rank++;
-      // out past its own edge of the screen, drifting a little up or down
-      var dx = s < 0 ? -(c.box.right + w * 0.4 + 40 + rnd() * 60) : vw - c.box.left + w * 0.4 + 40 + rnd() * 60;
-      var dy = (rnd() - 0.5) * h * 0.5 + dir * h * 0.15;
-      // turn like a card: rotateY(+) sends the right edge away, so the outer edge goes away with s * angle
-      var ry = s * dir * (40 + rnd() * 25), rz = s * (1 + rnd() * 4) * (rnd() < 0.75 ? 1 : -1);
-      // a leaving tile passes in front of those still in place
-      setTimeout(function () { c.tile.style.zIndex = z; }, wait);
-      c.tile.animate([
-        { transform: 'perspective(1400px) translate3d(0,0,0) rotateY(0deg) rotateZ(0deg)' },
-        { transform: 'perspective(1400px) translate3d(' + dx + 'px,' + dy + 'px,0) rotateY(' + ry + 'deg) rotateZ(' + rz + 'deg)' }
-      ], { duration: c.dur, delay: wait, easing: 'cubic-bezier(.45,0,.8,.4)', fill: 'forwards' });
-      ends.push(performance.now() + wait + c.dur);
-      // the gleam, on one tile in four in a staggered pattern: a tinted band of light that sweeps outward
-      // across the tile, brightest as it turns most
-      if ((c.i + 2 * c.j) % 4 === 0) {
-        var g = document.createElement('span');
-        g.className = 'pt-gleam ' + (s < 0 ? 'is-blush' : 'is-cryo');
-        Object.assign(g.style, { left: 0, top: 0, width: w + 'px', height: h + 'px' });
-        c.tile.appendChild(g);
-        g.animate([
-          { transform: 'translateX(' + (-s * w * 1.1) + 'px)', opacity: 0 },
-          { transform: 'translateX(' + (-s * w * 0.1) + 'px)', opacity: 0.65, offset: 0.55 },
-          { transform: 'translateX(' + (s * w * 1.1) + 'px)', opacity: 0.2 }
-        ], { duration: c.dur, delay: wait, easing: 'ease-in-out', fill: 'both' });
-      }
-      launched++;
-    }
-    // until every tile is ready, the page itself stays visible except where a tile already covers it
-    function holes() {
-      if (launched >= cells.length) { body.style.clipPath = ''; body.style.visibility = 'hidden'; return; }
-      var d = 'M0 0H' + spec.pageW + 'V' + body.scrollHeight + 'H0Z';
-      for (var n = 0; n < launched; n++) { var b = cells[n].box; d += 'M' + b.left + ' ' + (b.top + spec.y) + 'H' + b.right + 'V' + (b.bottom + spec.y) + 'H' + b.left + 'Z'; }
-      body.style.clipPath = 'path(evenodd, "' + d + '")';
-    }
-    function done() {
-      setTimeout(function () { leaveNow(href, to); }, Math.max(0, Math.max.apply(null, ends) - performance.now()));
-    }
-    // a few tiles go each frame, middle first (each frame then only has a few new tiles to draw);
-    // tiles not built ahead are built as they go
-    var BATCH = phone ? 12 : 16;
-    (function step() {
-      if (!busy) return;
-      for (var n = 0; n < BATCH && launched < cells.length; n++) {
-        var c = cells[launched];
-        if (!c.tile) buildCell(spec, c);
-        launch(c);
-      }
-      holes();
-      if (launched < cells.length) requestAnimationFrame(step); else done();
-    })();
-  }
-
-  /* ---------- Logo switcher: a fissure in the shape of the Replicam mark opens, the two sides part along its diagonal ----------
-     A fissure in the shape of a large Replicam mark opens in the middle of the screen, showing the next page early,
-     while a see-through Quark Blush mark over it pulses once and fades; a moment later the page splits along the
-     mark's own diagonal and the two sides fly off to the left and right, turning like the tiles do. Behind them the
-     next page waits at 92% size and grows into place, as with the tiles.
-     The two sides are whole-screen copies of the page (built ahead on hover, like the tiles), each cut to its side of
-     the seam, with the mark's shape cut out of it. */
   // the mark (from favicon.svg), in its 32×32 box; its centre, size and the slope of its diagonal (ball to ball)
   var MARK = 'M19.0855 15.3808C19.5964 15.2652 19.9845 15.1183 20.4269 14.6859C20.775 14.3463 21.2259 13.5957 21.0775 12.6854C21.0333 12.4128 20.7508 11.1914 19.4308 10.8033C18.2565 10.458 17.3261 10.2482 16.6098 9.52332C15.9177 8.8227 15.9477 8.34468 15.4882 6.60955C15.0173 4.82876 13.3977 4.75456 12.8255 4.83875C11.9051 4.9743 11.0518 5.69918 10.8963 6.77079C10.8107 7.36154 10.8963 8.90404 12.8483 9.45483C13.5889 9.66316 14.4679 9.78016 15.3826 10.6235C16.1546 11.3355 16.3444 12.2402 16.3829 12.8794C16.44 13.7955 15.9905 14.7173 15.2742 15.4165C14.3695 16.2998 13.3235 16.5452 12.8655 16.6237C12.2034 16.7378 11.243 17.1202 10.9362 18.3873C10.7122 19.3134 11.1531 20.2024 11.624 20.6133C11.9465 20.8959 12.3874 21.1413 13.0524 21.3011C13.4448 21.3953 14.5578 21.6122 15.3826 22.4769C16.2074 23.3402 16.3843 24.8185 16.4742 25.2109C16.9166 27.1372 18.5675 27.2499 19.1583 27.1629C19.6563 27.0887 20.1058 26.8518 20.4497 26.5079C20.7922 26.1626 21.0305 25.7131 21.1047 25.2166C21.1917 24.6258 21.0733 23.0605 19.2425 22.5282C18.3706 22.2743 17.0393 22.0759 16.2887 21.0328C15.2656 19.6073 15.5082 17.8151 16.283 16.9019C17.1563 15.8717 18.1951 15.5849 19.0841 15.3851L19.0855 15.3808Z';
   var MARK_C = [16.05, 16.0], MARK_H = 22.5, MARK_W = 10.36, MARK_K = 0.337;
@@ -676,7 +428,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     });
   }
 
-  function leaveLogo(href) {
+  function leave(href) {
     if (busy) return; busy = true;
     var to = pageIndex(new URL(href, location.href)), from = pageIndex(location);
     var dir = from >= 0 && to >= 0 && to < from ? -1 : 1;            // back in the menu order: the sides turn toward you
@@ -684,11 +436,11 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     var snap = heroEl && heroEl.ptSnapshot ? heroEl.ptSnapshot() : null, hr = heroEl && heroEl.getBoundingClientRect();
     var p = prep;
     if (p) { p.mo.disconnect(); clearTimeout(p.timer); prep = null; }
-    root.classList.add('pt-active', 'pt-tiles');
+    root.classList.add('pt-active');
     if (p && (p.spec.y !== window.scrollY || p.spec.vw !== window.innerWidth || p.spec.vh !== window.innerHeight || p.spec.pageW !== document.documentElement.clientWidth)) {
       prep = p; p.dead = false; discardPrep(); p = null;
     }
-    var spec = p ? p.spec : gridSpec(), vw = spec.vw, vh = spec.vh;
+    var spec = p ? p.spec : pageSpec(), vw = spec.vw, vh = spec.vh;
     layer('pt-backdrop');
     var card = makeNext(href); card.style.visibility = ''; pending = null;
     card.classList.add('pt-card'); card.style.zIndex = 2; card.style.transform = 'scale(' + CARD + ')';
@@ -768,13 +520,13 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
   // page while the next one loads, and pieces still in the page then flash back on screen in mid-flight.
   function leaveNow(href, to) {
     document.querySelectorAll('.pt-tile, .pt-mark').forEach(function (el) { el.getAnimations().forEach(function (a) { a.cancel(); }); el.style.display = 'none'; });
-    try { sessionStorage.setItem('pt-enter', JSON.stringify({ to: to, mode: 'tiles' })); } catch (e) {}
+    try { sessionStorage.setItem('pt-enter', JSON.stringify({ to: to })); } catch (e) {}
     window.location.href = href;
     // if the navigation never happens (offline, stopped), put the page back
     setTimeout(function () { try { sessionStorage.removeItem('pt-enter'); } catch (e) {} cleanup(); }, 5000);
   }
 
-  function enterTiles() {
+  function enter() {
     var vh = window.innerHeight;
     root.classList.add('pt-active');
     layer('pt-backdrop');
@@ -793,7 +545,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     var y = window.scrollY, rest = Math.max(0, body.scrollHeight - y - vh);
     body.style.transformOrigin = '50% ' + (y + vh / 2) + 'px';
     body.style.zIndex = 200;
-    root.classList.remove('pt-entering', 'pt-tiles');
+    root.classList.remove('pt-entering');
     var a = body.animate([
       { transform: 'scale(' + CARD + ')', clipPath: 'inset(' + y + 'px 0 ' + rest + 'px 0 round 16px)' },
       { transform: 'scale(1)', clipPath: 'inset(' + y + 'px 0 ' + rest + 'px 0 round 0px)' }
@@ -811,7 +563,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     body.style.transformOrigin = ''; body.style.transform = ''; body.style.clipPath = ''; body.style.zIndex = ''; body.style.visibility = '';
     if (nav && !nav.classList.contains('is-docked')) { nav.style.position = ''; nav.style.top = ''; }
     document.querySelectorAll('.pt-layer').forEach(function (el) { el.remove(); });
-    root.classList.remove('pt-active', 'pt-entering', 'pt-tiles');
+    root.classList.remove('pt-active', 'pt-entering');
     if (prep) { prep.dead = true; prep.mo.disconnect(); clearTimeout(prep.timer); prep = null; }
     busy = false; pending = null;
   }
@@ -839,7 +591,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     }
     var href = pageLink(e.target); if (!href) return;
     e.preventDefault();
-    leave(href, e);
+    leave(href);
   });
   // Preload the destination's preview when a link is hovered for a moment or focused: not on touch
   // (it would fire while scrolling) and not when the visitor asked to save data
@@ -849,12 +601,12 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       clearTimeout(hoverT);
       if (busy || e.pointerType === 'touch') return;
       var href = pageLink(e.target);
-      if (href) hoverT = setTimeout(function () { if (!busy) { makeNext(href); prepareTiles(); } }, 120);
+      if (href) hoverT = setTimeout(function () { if (!busy) { makeNext(href); prepare(); } }, 120);
     }, { passive: true });
     ['focusin', 'pointerdown'].forEach(function (type) {      // pressing starts the preview at once, ahead of the click
       document.addEventListener(type, function (e) {
         if (busy || e.pointerType === 'touch') return;      // a touch may be the start of a scroll
-        var href = pageLink(e.target); if (href) { makeNext(href); prepareTiles(); }
+        var href = pageLink(e.target); if (href) { makeNext(href); prepare(); }
       }, { passive: true });
     });
   }
@@ -865,9 +617,8 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
   var info = null;
   try { var raw = sessionStorage.getItem('pt-enter'); sessionStorage.removeItem('pt-enter'); if (raw) info = JSON.parse(raw); } catch (e) {}
   // if anything goes wrong while arriving, show the page as it is rather than leave it shrunk and unscrollable
-  if (info) { try { enter(info); } catch (e) { cleanup(); } } else root.classList.remove('pt-entering');
+  if (info) { try { enter(); } catch (e) { cleanup(); } } else root.classList.remove('pt-entering');
 })();
-
 /* ---------- Team: press a person to open their bio under their row ----------
    One requestAnimationFrame loop drives the drawer's height, the slide of its content and any scroll
    compensation together, on one easing curve, so nothing drifts apart or jumps. */

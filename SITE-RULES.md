@@ -50,14 +50,13 @@ Posts are copied from Replicam's LinkedIn page into `blog.html` by hand. For eac
 
 ## 6. Page switcher
 
-- Three switchers exist. `logo` is the default; `tiles` and `stack` are kept as options. A visitor can pick one by adding `?switcher=logo`, `?switcher=tiles` or `?switcher=stack` to an address. Do not remove the other two.
-- Logo switcher: a fissure in the shape of the Replicam mark opens, a see-through mark pulses once in salmon or CryoGlow blue (chosen at random, never the same colour three times running), then the page splits along the mark's diagonal.
+- There is one switcher: a fissure in the shape of the Replicam mark opens, a see-through mark pulses once in salmon or CryoGlow blue (chosen at random, never the same colour three times running), then the page splits along the mark's diagonal and the two sides fly off. The next page waits behind at 92% and grows into place. (The tiles and folder-stack switchers were removed on 1 December 2026; they are in git history.)
 - The pieces that fly away must be removed before the next page loads. Safari flickers otherwise.
 - Never redraw a whole page copy on every frame of an animation. Chrome skips frames and the next page flickers through.
 - Anything that should disappear with the page during a switch must not use `visibility: visible`. Use opacity instead.
 - A page must never be left stuck if the switcher fails. Keep the safety nets in `site.js` and in the small script in each page's head.
 - Visitors who ask for reduced motion get a plain cross-fade.
-- Snapshots: `assets/img/snap-<page>-d.jpg` (1200×750) and `-m.jpg` (390×844) show the top of each page with the menu hidden. Retake them when a page's hero changes.
+- Snapshots: `assets/img/snap-<page>-d.jpg` (1200×750) and `-m.jpg` (390×844) show the top of each page with the menu hidden; the waiting page shows one until its live preview has loaded. Retake them when a page's hero changes.
 
 ## 7. Pictures and speed
 
@@ -72,7 +71,7 @@ Posts are copied from Replicam's LinkedIn page into `blog.html` by hand. For eac
 - Colours: Event Horizon `#1F1F1F` (dark ground), Quark Blush `#FD92A3` (salmon; highlights only), CryoGlow `#8EEEFF` (light blue). Font: Manrope, served from the site itself.
 - The Replicam logo sits in the same top-left position on every page.
 - The small salmon square in the menu marks the current page.
-- The menu bar shrinks to a compact bar after the hero: frosted glass at 50% with see-through buttons, and a shadow drawn only around it (an outer `box-shadow`, never `filter: drop-shadow`, which would show through the glass). When the footer comes into view, the full bar flies down and takes the place of the footer's logo, page links and Contact us button (the LinkedIn link, centred under the Home button, and the copyright stay). Scrolling back up, it returns to the top. By default it gets there with a 1-second transporter effect (it shimmers away and materialises at the other end, in CryoGlow or Quark Blush at random); `?dock=fly` switches to flying across the page and `?dock=beam` back, remembered in that browser. Keep both. The slot is added by `site.js`; the footer's own links stay in the HTML for visitors without scripts.
+- The menu bar shrinks to a compact bar after the hero: frosted glass at 50% with see-through buttons, and a shadow drawn only around it (an outer `box-shadow`, never `filter: drop-shadow`, which would show through the glass). When the footer comes into view, the full bar moves down and takes the place of the footer's logo, page links and Contact us button (the LinkedIn link, centred under the Home button, and the copyright stay). Scrolling back up, it returns to the top. It gets there with a 1-second transporter effect: it shimmers away and materialises at the other end, in CryoGlow or Quark Blush at random. (Flying across the page was removed on 1 December 2026.) The slot is added by `site.js`; the footer's own links stay in the HTML for visitors without scripts.
 
 ## 9. Security and privacy
 
