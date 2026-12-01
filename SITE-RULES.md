@@ -7,7 +7,7 @@ These are the rules to follow whenever the site is changed. They record the deci
 - The site is plain HTML, CSS and JavaScript. There is no build step and no outside scripts, trackers, fonts or frameworks. Keep it that way.
 - It is published by GitHub Pages from the `main` branch of `Replicam-bio/replicam-bio.github.io`, at https://replicam-bio.github.io/. A push to `main` goes live within a minute or two.
 - Pages: `index.html` (Home), `products.html`, `technology.html`, `articles.html`, `blog.html`, `team.html`. `about.html` and `contact.html` only redirect to the Team page. `404.html` is the "page not found" page.
-- The menu order is fixed: Home, Products, Technology, Articles, Blog, Team, then the pink "Contact us" button. The same links are in the footer. If a page is added, add it to the menu and footer on every page, to `ORDER` in `assets/js/site.js`, and to `sitemap.xml`.
+- The menu order is fixed: Home, Products, Technology, Articles, Blog, Team, then the pink "Contact" button. The same links are in the footer. If a page is added, add it to the menu and footer on every page, to `ORDER` in `assets/js/site.js`, and to `sitemap.xml`.
 - "Contact us" is a `mailto:info@replicam.bio` link. There is no contact form.
 
 ## 2. Before every push
@@ -72,7 +72,7 @@ Posts are copied from Replicam's LinkedIn page into `blog.html` by hand. For eac
 - Colours: Event Horizon `#1F1F1F` (dark ground), Quark Blush `#FD92A3` (salmon; highlights only), CryoGlow `#8EEEFF` (light blue). Font: Manrope, served from the site itself.
 - The Replicam logo sits in the same top-left position on every page.
 - The small salmon square in the menu marks the current page.
-- The menu bar shrinks to a compact bar with a shadow after the hero. When the footer comes into view, the full bar flies down and takes the place of the footer's logo, page links and Contact us button (the LinkedIn link and copyright stay). Scrolling back up, it flies home. The slot is added by `site.js`; the footer's own links stay in the HTML for visitors without scripts.
+- The menu bar shrinks to a compact bar with a shadow after the hero. When the footer comes into view, the full bar flies down and takes the place of the footer's logo, page links and Contact us button (the LinkedIn link, centred under the Home button, and the copyright stay). Scrolling back up, it flies home. The slot is added by `site.js`; the footer's own links stay in the HTML for visitors without scripts.
 
 ## 9. Security and privacy
 

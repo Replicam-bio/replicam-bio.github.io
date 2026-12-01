@@ -115,6 +115,17 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       document.documentElement.classList.add('has-dock');
     }
     function slotTop() { return slot.getBoundingClientRect().top + window.scrollY; }
+    // under the docked bar, the LinkedIn link sits centred under the Home button (when the page links show).
+    // Measured from layout offsets, which ignore the bar's running animations.
+    var footLinks = foot && foot.querySelector('nav'), homeLink = bar.querySelector('.nav-links a');
+    function alignFoot() {
+      if (!footLinks) return;
+      footLinks.style.marginLeft = '';
+      var li = footLinks.querySelector('a[href*="linkedin"]');
+      if (!docked || !li || !homeLink || homeLink.offsetParent !== inner) return;
+      var x = homeLink.offsetLeft + homeLink.offsetWidth / 2 - li.offsetWidth / 2;
+      footLinks.style.marginLeft = Math.max(0, x) + 'px';
+    }
     function wantDock() {
       var r = slot.getBoundingClientRect(), vh = window.innerHeight;
       return docked ? r.top < vh + 24 : r.bottom < vh - 8;        // in: the slot is fully in view; out: it has left it
@@ -127,6 +138,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       if (d) {
         setCompact(false);
         nav.style.position = 'absolute'; nav.style.top = slotTop() + 'px';
+        alignFoot();
       } else {
         nav.style.position = ''; nav.style.top = '';
         var y = window.scrollY, t = threshold();
@@ -150,7 +162,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     window.addEventListener('scroll', onScroll, { passive: true }); onScroll(); started = true;
     // the page can change height under a docked bar (more blog posts, a team bio, late fonts): keep it in its slot
     if (slot && window.ResizeObserver) new ResizeObserver(function () {
-      if (docked && !(document.documentElement.classList.contains('pt-active'))) nav.style.top = slotTop() + 'px';
+      if (docked && !(document.documentElement.classList.contains('pt-active'))) { nav.style.top = slotTop() + 'px'; alignFoot(); }
       onScroll();
     }).observe(document.body);
     window.addEventListener('resize', placeBg);
