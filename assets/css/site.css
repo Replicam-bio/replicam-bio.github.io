@@ -93,7 +93,11 @@ h1, h2, h3, p { margin: 0; }
   background: rgba(31,31,31,.72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   transform-origin: 0 0; will-change: transform;
 }
-.nav.is-compact .nav-bg { background: rgba(31,31,31,.88); }
+/* once the bar has shrunk to its compact size it floats over the page with a shadow; the shadow fades in after
+   the shrink (650 ms) and goes at once when the bar grows back */
+.nav-bg { box-shadow: 0 8px 24px rgba(0,0,0,0), 0 2px 6px rgba(0,0,0,0); transition: box-shadow .15s ease; }
+.nav.is-compact .nav-bg { background: rgba(31,31,31,.88); box-shadow: 0 8px 24px rgba(0,0,0,.28), 0 2px 6px rgba(0,0,0,.18);
+  transition: box-shadow .35s ease .6s; }
 .nav-links { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
 .nav-link {
   display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-width: 104px; min-height: 36px;
