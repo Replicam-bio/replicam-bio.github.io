@@ -102,8 +102,9 @@ h1, h2, h3, p { margin: 0; }
   transition: background .2s ease;
 }
 /* every button keeps a fixed slot for the square, so text never shifts and buttons never resize */
-.nav-link::before { content: ""; width: 7px; height: 7px; flex: none; background: var(--blush); visibility: hidden; }
-.nav-link[aria-current="page"]::before { visibility: visible; }
+.nav-link::before { content: ""; width: 7px; height: 7px; flex: none; background: var(--blush); opacity: 0; }
+/* opacity, not visibility: a "visible" square would still show while the page around it is hidden during a page switch */
+.nav-link[aria-current="page"]::before { opacity: 1; }
 .nav-link:hover { background: #4A4A4A; }
 .nav-cta, .nav-cta[aria-current="page"] { background: var(--blush); color: var(--ink); font-weight: 700; }
 .nav-cta::before { background: #3A3A3A; }          /* on the Contact page the square is grey on the pink button */
