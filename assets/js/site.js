@@ -564,10 +564,17 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
       inners.push(w);
       while (c.tile.firstChild) w.appendChild(c.tile.firstChild);
       c.tile.appendChild(w);
-      c.tile.style.clipPath = 'path("' + sides[n] + '")';         // outer layer: this side of the seam
+      // the page copy is its own layer: as the fissure opens only its outline is redrawn, never the page itself
+      // (redrawing a whole page every frame made Chrome skip frames, so the next page flickered through)
+      if (w.firstChild) w.firstChild.style.willChange = 'transform';
+      // outer layer: this side of the seam. Until the sides move apart the left copy covers the whole screen
+      // under the right one, so there is no seam to see (Safari otherwise shows a hairline there)
+      if (n === 1) c.tile.style.clipPath = 'path("' + sides[1] + '")';
       c.tile.style.transformOrigin = '50% 50%';
-      c.tile.style.zIndex = 1000;
+      c.tile.style.zIndex = 1000 + n;
+      c.tile.style.visibility = '';
     });
+    body.style.visibility = 'hidden';
     var m = layer('pt-mark');
     m.innerHTML = '<svg width="' + vw + '" height="' + vh + '" viewBox="0 0 ' + vw + ' ' + vh + '" aria-hidden="true"><path d="' + mark + '"/></svg>';
     // the mark is Quark Blush or CryoGlow at random, but never the same colour three switches running
@@ -580,11 +587,10 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     if (cryo) m.classList.add('is-cryo');
     m.style.transformOrigin = cx + 'px ' + cy + 'px';
 
-    // the fissure opens first in the page itself (one piece, no seam yet); the two sides take over as they start to move from a sliver to the full mark (redrawn each frame: two clip paths)
-    var FD = 220, f0 = performance.now(), split = false, y0 = spec.y, pageFrame = 'M0 0H' + spec.pageW + 'V' + body.scrollHeight + 'H0Z';
+    // the fissure opens from a sliver to the full mark (each frame redraws the outline of the two copies' cut-out)
+    var FD = 220, f0 = performance.now();
     (function open(now) {
       var t = Math.min(1, (now - f0) / FD), q = 0.04 + 0.96 * easeOut(t);
-      if (!split) body.style.clipPath = 'path(evenodd, "' + pageFrame + markPath(cx, cy + y0, sc * q) + '")';
       var h = hole(q);
       inners.forEach(function (w) { w.style.clipPath = h; });
       if (t < 1 && busy) requestAnimationFrame(open);
@@ -599,12 +605,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     // then the sides part along the seam: the left goes left and a little down, the right right and a little up,
     // each turning like a card (outer edge away going forward, toward you going back)
     var SD = 460, SDEL = 230, reach = vw / 2 + MARK_K * vh / 2;
-    setTimeout(function () {
-      if (!busy) return;
-      split = true;
-      spec.cells.forEach(function (c) { c.tile.style.visibility = ''; });
-      body.style.clipPath = ''; body.style.visibility = 'hidden';
-    }, SDEL);
+    setTimeout(function () { if (busy) spec.cells[0].tile.style.clipPath = 'path("' + sides[0] + '")'; }, SDEL);   // the left copy takes its side as they part
     spec.cells.forEach(function (c) {
       var s = c.side, dx = s * (reach + vw * 0.3), dy = -s * vh * 0.1;
       c.tile.animate([
