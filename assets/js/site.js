@@ -570,6 +570,7 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     });
     var m = layer('pt-mark');
     m.innerHTML = '<svg width="' + vw + '" height="' + vh + '" viewBox="0 0 ' + vw + ' ' + vh + '" aria-hidden="true"><path d="' + mark + '"/></svg>';
+    if (Math.random() < 0.5) m.classList.add('is-cryo');           // half the time the mark is CryoGlow instead of Quark Blush
     m.style.transformOrigin = cx + 'px ' + cy + 'px';
 
     // the fissure opens first in the page itself (one piece, no seam yet); the two sides take over as they start to move from a sliver to the full mark (redrawn each frame: two clip paths)
