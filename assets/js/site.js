@@ -517,10 +517,11 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     })();
   }
 
-  /* ---------- Logo switcher: the Replicam mark lifts out of the page, the two sides part along its diagonal ----------
-     A large Replicam mark, in Quark Blush, is cut out of the middle of the screen and flies up and away; a moment later
-     what is left of the page splits along the mark's own diagonal and the two sides fly off to the left and right,
-     turning like the tiles do. Behind them the next page waits at 92% size and grows into place, as with the tiles.
+  /* ---------- Logo switcher: a fissure in the shape of the Replicam mark opens, the two sides part along its diagonal ----------
+     A fissure in the shape of a large Replicam mark opens in the middle of the screen, showing the next page early,
+     while a see-through Quark Blush mark over it pulses once and fades; a moment later the page splits along the
+     mark's own diagonal and the two sides fly off to the left and right, turning like the tiles do. Behind them the
+     next page waits at 92% size and grows into place, as with the tiles.
      The two sides are whole-screen copies of the page (built ahead on hover, like the tiles), each cut to its side of
      the seam, with the mark's shape cut out of it. */
   // the mark (from favicon.svg), in its 32×32 box; its centre, size and the slope of its diagonal (ball to ball)
@@ -554,38 +555,54 @@ if (/[?&]pt-preview\b/.test(location.search)) document.documentElement.classList
     // the mark: 62% of the screen height (narrow screens: 55% of the width), in the middle
     var sc = Math.min(vh * 0.62 / MARK_H, vw * 0.55 / MARK_W), cx = vw / 2, cy = vh / 2, mark = markPath(cx, cy, sc), E = 300;
     function seamX(y) { return cx + MARK_K * (y - cy); }             // the seam runs along the mark's diagonal
-    var O = 0.75, sides = [                                         // the sides overlap by a pixel and a half: no hairline at the seam
+    var O = 2, sides = [                                            // the sides overlap by a few pixels: no hairline at the seam
       'M' + -E + ' ' + -E + 'H' + (seamX(-E) + O) + 'L' + (seamX(vh + E) + O) + ' ' + (vh + E) + 'H' + -E + 'Z',
       'M' + (seamX(-E) - O) + ' ' + -E + 'H' + (vw + E) + 'V' + (vh + E) + 'H' + (seamX(vh + E) - O) + 'Z'
     ];
-    var hole = 'path(evenodd, "M' + -E + ' ' + -E + 'H' + (vw + E) + 'V' + (vh + E) + 'H' + -E + 'Z' + mark + '")';
+    var frame = 'M' + -E + ' ' + -E + 'H' + (vw + E) + 'V' + (vh + E) + 'H' + -E + 'Z', inners = [];
+    function hole(q) { return 'path(evenodd, "' + frame + markPath(cx, cy, sc * q) + '")'; }   // the fissure at size q
     spec.cells.forEach(function (c, n) {
       if (!c.tile) buildCell(spec, c);
       paintHero(c, snap, hr);
       var w = document.createElement('div');                       // inner layer: the page with the mark cut out
       w.style.cssText = 'position:absolute;inset:0;overflow:hidden';
-      w.style.clipPath = hole;
+      w.style.clipPath = hole(0.04);
+      inners.push(w);
       while (c.tile.firstChild) w.appendChild(c.tile.firstChild);
       c.tile.appendChild(w);
       c.tile.style.clipPath = 'path("' + sides[n] + '")';         // outer layer: this side of the seam
       c.tile.style.transformOrigin = '50% 50%';
       c.tile.style.zIndex = 1000;
-      c.tile.style.visibility = '';
     });
     var m = layer('pt-mark');
     m.innerHTML = '<svg width="' + vw + '" height="' + vh + '" viewBox="0 0 ' + vw + ' ' + vh + '" aria-hidden="true"><path d="' + mark + '"/></svg>';
     m.style.transformOrigin = cx + 'px ' + cy + 'px';
-    body.style.visibility = 'hidden';
 
-    // the mark lifts at once and flies up past the top of the screen, turning a little
-    var MD = 480, up = cy + MARK_H * sc * 0.6 + 80;
+    // the fissure opens first in the page itself (one piece, no seam yet); the two sides take over as they start to move from a sliver to the full mark (redrawn each frame: two clip paths)
+    var FD = 220, f0 = performance.now(), split = false, y0 = spec.y, pageFrame = 'M0 0H' + spec.pageW + 'V' + body.scrollHeight + 'H0Z';
+    (function open(now) {
+      var t = Math.min(1, (now - f0) / FD), q = 0.04 + 0.96 * easeOut(t);
+      if (!split) body.style.clipPath = 'path(evenodd, "' + pageFrame + markPath(cx, cy + y0, sc * q) + '")';
+      var h = hole(q);
+      inners.forEach(function (w) { w.style.clipPath = h; });
+      if (t < 1 && busy) requestAnimationFrame(open);
+    })(f0);
+    // over it, a see-through Quark Blush mark pulses once and fades
+    var MD = 420;
     m.animate([
-      { transform: 'translateY(0) scale(1) rotate(0deg)' },
-      { transform: 'translateY(' + -up + 'px) scale(1.12) rotate(-6deg)' }
-    ], { duration: MD, easing: 'cubic-bezier(.3,0,.6,.35)', fill: 'forwards' });
+      { transform: 'scale(.9)', opacity: 0 },
+      { transform: 'scale(1.06)', opacity: 0.55, offset: 0.3 },
+      { transform: 'scale(1.16)', opacity: 0 }
+    ], { duration: MD, easing: 'ease-out', fill: 'forwards' });
     // then the sides part along the seam: the left goes left and a little down, the right right and a little up,
     // each turning like a card (outer edge away going forward, toward you going back)
-    var SD = 460, SDEL = 180, reach = vw / 2 + MARK_K * vh / 2;
+    var SD = 460, SDEL = 230, reach = vw / 2 + MARK_K * vh / 2;
+    setTimeout(function () {
+      if (!busy) return;
+      split = true;
+      spec.cells.forEach(function (c) { c.tile.style.visibility = ''; });
+      body.style.clipPath = ''; body.style.visibility = 'hidden';
+    }, SDEL);
     spec.cells.forEach(function (c) {
       var s = c.side, dx = s * (reach + vw * 0.3), dy = -s * vh * 0.1;
       c.tile.animate([
