@@ -138,17 +138,6 @@ function pageNav() {
       document.documentElement.classList.add('has-dock');
     }
     function slotTop() { return slot.getBoundingClientRect().top + window.scrollY; }
-    // under the docked bar, the LinkedIn link sits centred under the Home button (when the page links show).
-    // Measured from layout offsets, which ignore the bar's running animations.
-    var footLinks = foot && foot.querySelector('nav'), homeLink = bar.querySelector('.nav-links a');
-    function alignFoot() {
-      if (!footLinks) return;
-      footLinks.style.marginLeft = '';
-      var li = footLinks.querySelector('a[href*="linkedin"]');
-      if (pos !== 'dock' || !li || !homeLink || homeLink.offsetParent !== inner) return;
-      var x = homeLink.offsetLeft + homeLink.offsetWidth / 2 - li.offsetWidth / 2;
-      footLinks.style.marginLeft = Math.max(0, x) + 'px';
-    }
     function wantPos() {
       var y = window.scrollY, vh = window.innerHeight;
       if (slot) {                                                  // in: the slot is fully in view; out: it has left it
@@ -187,7 +176,6 @@ function pageNav() {
       var from = nav.getBoundingClientRect().top;
       place(p);
       setCompact(compactFor(p), !slide);
-      if (p === 'dock') alignFoot();
       if (useBeam) { beam = beamUp(echo); return; }
       if (slide) {
         var to = nav.getBoundingClientRect().top;
@@ -290,7 +278,7 @@ function pageNav() {
     ReplicamPage.on(phoneMq, 'change', onMq);
     // the page can change height under a docked bar (more news posts, a team bio, late fonts): keep it in its slot
     if (slot && window.ResizeObserver) ReplicamPage.keep(new ResizeObserver(function () {
-      if (pos === 'dock' && !(document.documentElement.classList.contains('pt-active'))) { nav.style.top = slotTop() + 'px'; alignFoot(); }
+      if (pos === 'dock' && !(document.documentElement.classList.contains('pt-active'))) { nav.style.top = slotTop() + 'px'; }
       onScroll();
     })).observe(document.body);
     ReplicamPage.on(window, 'resize', placeBg);
