@@ -348,7 +348,7 @@ function pageNav() {
   // the scroll position is kept with each history entry, so back and forward return to where you were
   if (history.state && history.state.rc && history.state.y) {
     var navType = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0] || {}).type;
-    if (navType && navType !== 'navigate') window.scrollTo(0, history.state.y);
+    if (navType && navType !== 'navigate') window.scrollTo({ top: history.state.y, behavior: 'instant' });
   }
   saveY();
   var saveT = 0;
@@ -396,7 +396,12 @@ function pageNav() {
   }
   function pinNav() {                           // a transformed body re-anchors position:fixed children
     if (!nav || nav.classList.contains('is-inpage')) return;   // a bar that is part of the page already moves with it
-    var t = nav.getBoundingClientRect().top;    // pinned where it is on screen (top, or bottom on phones)
+    // pinned where it sits on screen: 16px from the top, or (phones) at the bottom. Worked out from the bar's own
+    // CSS, not measured: an arriving page is still scaled down here, and a measured position would be scaled too,
+    // so the bar would jump when the page reached full size
+    var t = nav.classList.contains('is-bottom')
+      ? window.innerHeight - nav.offsetHeight - (parseFloat(getComputedStyle(nav).bottom) || 12)
+      : 16;
     nav.style.position = 'absolute'; nav.style.top = (window.scrollY + t) + 'px'; nav.style.bottom = 'auto';
   }
 
@@ -622,7 +627,7 @@ function pageNav() {
       if (!pop) { saveY(); history.pushState({ rc: 1, y: 0 }, '', href); }
       try {
         swapIn(doc);
-        window.scrollTo(0, pop ? pop.y || 0 : 0);
+        window.scrollTo({ top: pop ? pop.y || 0 : 0, behavior: 'instant' });   // not smooth (the page's default): the new page starts in place
         enter();
       } catch (e) {                              // half-swapped: start this page afresh
         location.reload();
