@@ -36,6 +36,9 @@ h1, h2, h3, p { margin: 0; }
 
 .wrap { max-width: var(--max); margin: 0 auto; }
 .section { padding: clamp(80px, 10vw, 140px) var(--pad); }
+/* a dark section keeps its children's margins inside it (on Team and News the footer's top margin used to push
+   the dark footer section down and leave a white band above it) */
+.section.dark { display: flow-root; }
 .dark { background: var(--ink); color: var(--white); }
 .muted { color: var(--grey-3); }
 .dark .muted { color: #CFCFCF; }
