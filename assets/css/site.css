@@ -471,7 +471,7 @@ html.has-dock .footer > span { margin-left: auto; }
 /* the transporter effect between the top and the footer: a copy of the bar that dissolves, and the shimmer */
 .nav.nav-echo { pointer-events: none; z-index: 49; }
 .nav.nav-echo * { pointer-events: none !important; }
-.nav-beam { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 51; pointer-events: none; }
+.nav-beam { position: fixed; left: 0; top: 0; z-index: 51; pointer-events: none; }   /* sized to the visible window by site.js */
 @media (max-width: 1100px) {
   /* phones and tablets: after the hero the compact bar floats at the bottom of the screen, within reach of a thumb */
   /* The bar's box is only as wide as the capsule: Safari on iPhone treats a full-width element pinned at the bottom as

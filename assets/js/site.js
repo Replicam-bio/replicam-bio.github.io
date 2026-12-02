@@ -229,7 +229,13 @@ function pageNav() {
       var cv = document.createElement('canvas'); cv.className = 'nav-beam'; cv.setAttribute('aria-hidden', 'true');
       document.body.appendChild(cv);
       var dpr = Math.min(window.devicePixelRatio || 1, 2), ctx = cv.getContext('2d');
-      function size() { cv.width = Math.round(window.innerWidth * dpr); cv.height = Math.round(window.innerHeight * dpr); }
+      // the canvas is sized to the visible window in pixels. (Sized by CSS to 100vh it was taller than the visible
+      // area on iPhones, where 100vh counts the space under Safari's toolbar: the drawing was stretched and the
+      // sparkles around the bar at the bottom of the screen landed below it, out of sight)
+      function size() {
+        cv.width = Math.round(window.innerWidth * dpr); cv.height = Math.round(window.innerHeight * dpr);
+        cv.style.width = window.innerWidth + 'px'; cv.style.height = window.innerHeight + 'px';
+      }
       size();
       function specks(n) { var a = []; for (var i = 0; i < n; i++) a.push({ u: Math.random(), v: Math.random(), r: 0.6 + Math.random() * 1.6, ph: Math.random() * 6.28, sp: 6 + Math.random() * 10, dr: (Math.random() - 0.5) * 0.25 }); return a; }
       var groups = [{ el: echo, span: OUT, out: true }, { el: nav, span: IN, out: false }];
@@ -258,7 +264,7 @@ function pageNav() {
         if (done) return;
         var t = now - t0;
         if (t >= T) { stop(); return; }
-        if (cv.width !== Math.round(window.innerWidth * dpr)) size();
+        if (cv.width !== Math.round(window.innerWidth * dpr) || cv.height !== Math.round(window.innerHeight * dpr)) size();
         ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalCompositeOperation = 'lighter';
         groups.forEach(function (g) {
