@@ -226,7 +226,10 @@ function pageNav() {
       size();
       function specks(n) { var a = []; for (var i = 0; i < n; i++) a.push({ u: Math.random(), v: Math.random(), r: 0.6 + Math.random() * 1.6, ph: Math.random() * 6.28, sp: 6 + Math.random() * 10, dr: (Math.random() - 0.5) * 0.25 }); return a; }
       var groups = [{ el: echo, span: OUT, out: true }, { el: nav, span: IN, out: false }];
-      groups.forEach(function (g) { g.parts = parts(g.el).map(function (p) { var w = p.offsetWidth; return { el: p, s: specks(Math.max(30, Math.round(w / 5))) }; }); });
+      // on phones the bar is small and only one end of the trip is on screen: more and larger specks, spilling a
+      // little past the bar, so the effect reads as strongly as on a desktop
+      var ph = phone(), big = ph ? 1.5 : 1, pad = ph ? 12 : 0;
+      groups.forEach(function (g) { g.parts = parts(g.el).map(function (p) { var w = p.offsetWidth; return { el: p, s: specks(Math.max(ph ? 110 : 30, Math.round(w / 5))) }; }); });
       // the bars themselves: the old one brightens, blurs and fades; the new one arrives bright and blurred, then settles
       var aOut = echo.animate([
         { opacity: 1, filter: 'brightness(1) blur(0px)' },
@@ -260,9 +263,9 @@ function pageNav() {
             p.s.forEach(function (q) {
               var tw = 0.5 + 0.5 * Math.sin(q.ph + t / 1000 * q.sp), a = e * tw;
               if (a < 0.04) return;
-              var x = r.left + q.u * r.width + q.dr * k * 40, y = r.top + q.v * r.height + (g.out ? -1 : 1) * (1 - (g.out ? 1 - k : k)) * 14;
-              ctx.fillStyle = 'rgba(' + col + ',' + (0.35 * a) + ')'; ctx.beginPath(); ctx.arc(x, y, q.r * 2.6, 0, 6.283); ctx.fill();
-              ctx.fillStyle = 'rgba(255,255,255,' + (0.9 * a) + ')'; ctx.beginPath(); ctx.arc(x, y, q.r * 0.7, 0, 6.283); ctx.fill();
+              var x = r.left - pad + q.u * (r.width + 2 * pad) + q.dr * k * 40, y = r.top - pad + q.v * (r.height + 2 * pad) + (g.out ? -1 : 1) * (1 - (g.out ? 1 - k : k)) * 14;
+              ctx.fillStyle = 'rgba(' + col + ',' + (0.35 * a) + ')'; ctx.beginPath(); ctx.arc(x, y, q.r * 2.6 * big, 0, 6.283); ctx.fill();
+              ctx.fillStyle = 'rgba(255,255,255,' + (0.9 * a) + ')'; ctx.beginPath(); ctx.arc(x, y, q.r * 0.7 * big, 0, 6.283); ctx.fill();
             });
           });
         });
