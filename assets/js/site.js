@@ -224,7 +224,9 @@ function pageNav() {
     function beamUp(echo) {
       // on phones the leaving bar scrolls away with the page, so the new one starts appearing sooner than on a
       // desktop, though still a moment after the old one begins to dissolve
-      var T = 1000, OUT = [0, 500], IN = phone() ? [180, 880] : [380, 1000];
+      var OUT = [0, 500], IN = phone() ? [180, 880] : [380, 1000];
+      // the sparkles at the destination carry on for half a second after the bar has arrived
+      var SPARK = [IN[0], IN[0] + 0.8 * (IN[1] - IN[0]) + 500], T = SPARK[1];
       var col = Math.random() < 0.5 ? [142, 238, 255] : [253, 146, 163];   // CryoGlow or Quark Blush, at random
       var cv = document.createElement('canvas'); cv.className = 'nav-beam'; cv.setAttribute('aria-hidden', 'true');
       document.body.appendChild(cv);
@@ -238,7 +240,7 @@ function pageNav() {
       }
       size();
       function specks(n) { var a = []; for (var i = 0; i < n; i++) a.push({ u: Math.random(), v: Math.random(), r: 0.6 + Math.random() * 1.6, ph: Math.random() * 6.28, sp: 6 + Math.random() * 10, dr: (Math.random() - 0.5) * 0.25 }); return a; }
-      var groups = [{ el: echo, span: OUT, out: true }, { el: nav, span: IN, out: false }];
+      var groups = [{ el: echo, span: OUT, out: true }, { el: nav, span: SPARK, out: false }];
       // on phones the bar is small and only one end of the trip is on screen: more and larger specks, spilling a
       // little past the bar, so the effect reads as strongly as on a desktop
       var ph = phone(), big = ph ? 1.5 : 1, pad = ph ? 12 : 0;
@@ -256,8 +258,10 @@ function pageNav() {
         { opacity: 1, filter: 'brightness(1) blur(0px)' }
       ], { duration: IN[1] - IN[0], delay: IN[0], easing: 'ease-out', fill: 'backwards' });
       var t0 = performance.now(), raf = 0, done = false;
-      function env(t, span) {                                    // 0 → 1 → 0 over the span
+      function env(t, span, tail) {                              // 0 → 1 → 0 over the span
         var k = (t - span[0]) / (span[1] - span[0]); if (k <= 0 || k >= 1) return 0;
+        // tail: a quick rise to full in the first quarter, then a long, slow fade (the arriving bar's sparkles)
+        if (tail) return k < 0.25 ? Math.sin(Math.PI / 2 * k / 0.25) : Math.cos(Math.PI / 2 * (k - 0.25) / 0.75);
         return Math.sin(Math.PI * Math.min(1, k * 1.25));
       }
       function frame(now) {
@@ -268,7 +272,7 @@ function pageNav() {
         ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalCompositeOperation = 'lighter';
         groups.forEach(function (g) {
-          var e = env(t, g.span); if (!e) return;
+          var e = env(t, g.span, !g.out); if (!e) return;
           var k = (t - g.span[0]) / (g.span[1] - g.span[0]);
           g.parts.forEach(function (p) {
             var r = p.el.getBoundingClientRect(); if (!r.width) return;
