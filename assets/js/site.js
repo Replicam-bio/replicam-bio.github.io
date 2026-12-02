@@ -83,15 +83,18 @@ function pageNav() {
         g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }).onfinish = function () { g.remove(); };
       }
     }
-    function setCompact(c, instant) {
-      if (c === compact) return;
+    // 'move' (optional) puts the bar in a new place as part of the same change: everything is measured before it
+    // and after it, so the bar's pieces travel from where they were on screen to where they end up
+    function setCompact(c, instant, move) {
+      if (c === compact) { if (move) move(); return; }
       var animate = !instant && compact !== null && !reduce && !!bg.animate;
       compact = c;
-      if (!animate) { cleanup(); nav.classList.toggle('is-compact', c); placeBg(); return; }
+      if (!animate) { cleanup(); if (move) move(); nav.classList.toggle('is-compact', c); placeBg(); return; }
       cleanup();
       var first = bar.getBoundingClientRect(), us = units();
       var before = us.map(box), logoBefore = box(logo);
       var logoImgBefore = logoBefore ? logo.querySelector('img').getBoundingClientRect() : null;
+      if (move) move();
       nav.classList.toggle('is-compact', c);
       placeBg();
       var last = bar.getBoundingClientRect(), after = us.map(box), logoAfter = box(logo);
@@ -186,15 +189,11 @@ function pageNav() {
       var slide = animate && !reduce && phone() && ((prev === 'float' && p === 'dock') || (prev === 'dock' && p === 'float'));
       var useBeam = animate && !reduce && !slide;
       var echo = useBeam ? beamEcho() : null;                     // a copy of the bar where it was, to dissolve
-      var from = nav.getBoundingClientRect().top;
-      place(p);
-      setCompact(compactFor(p), !slide);
+      // (slide: the move and the change of size are one animation, measured before the bar changes place; done
+      // separately, the bar's pieces jumped sideways for a moment as it left the footer)
+      setCompact(compactFor(p), !slide, function () { place(p); });
       if (useBeam) { beam = beamUp(echo); return; }
-      if (slide) {
-        var to = nav.getBoundingClientRect().top;
-        flight = nav.animate([{ transform: 'translate3d(0,' + (from - to) + 'px,0)' }, { transform: 'translate3d(0,0,0)' }],
-          { duration: 420, easing: 'cubic-bezier(.65,0,.35,1)' });
-      } else if (animate) {
+      if (!slide && animate) {
         flight = nav.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
       }
       if (flight) flight.onfinish = function () { flight = null; };
