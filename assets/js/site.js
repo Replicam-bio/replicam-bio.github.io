@@ -15,7 +15,18 @@ var ReplicamPage = (function () {
     end: function () { offs.splice(0).forEach(function (f) { try { f(); } catch (e) {} }); }
   };
 })();
-function bootPage() { pageNav(); pageTeam(); }
+function bootPage() { pageNav(); pageTeam(); pagePanels(); }
+
+// The big panel pictures (Technology) are fetched shortly after the page is up, not when they scroll into view,
+// so they are complete by the time you reach them. Not in the page-switch preview, which only shows the top.
+function pagePanels() {
+  if (document.documentElement.classList.contains('pt-preview')) return;
+  var imgs = document.querySelectorAll('.panel-media img[loading="lazy"]');
+  if (!imgs.length) return;
+  setTimeout(function () {
+    Array.prototype.forEach.call(imgs, function (im) { if (im.isConnected) { im.loading = 'eager'; if (im.decode) im.decode().catch(function () {}); } });
+  }, 1200);
+}
 
 function pageNav() {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
