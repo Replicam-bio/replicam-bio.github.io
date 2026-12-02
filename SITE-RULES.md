@@ -57,6 +57,7 @@ Posts are copied from Replicam's LinkedIn page into `news.html` (the News page) 
 - Never redraw a whole page copy on every frame of an animation. Chrome skips frames and the next page flickers through.
 - Anything that should disappear with the page during a switch must not use `visibility: visible`. Use opacity instead.
 - A page must never be left stuck if the switcher fails. Keep the safety nets in `site.js` and in the small script in each page's head.
+- Pressing the link of the page you are already on: at the top or the bottom of the page the mark just pulses once and nothing else changes; anywhere else the page scrolls to its top.
 - Visitors who ask for reduced motion get a plain cross-fade.
 - Snapshots: `assets/img/snap-<page>-d.jpg` (1200×750) and `-m.jpg` (390×844) show the top of each page with the menu hidden; the waiting page shows one until its live preview has loaded. Retake them when a page's hero changes.
 

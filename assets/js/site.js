@@ -507,6 +507,36 @@ function pageNav() {
     });
   }
 
+  // the see-through mark that pulses once in the middle of the screen and fades (420 ms)
+  function pulseMark(mark, vw, vh, cx, cy) {
+    var m = layer('pt-mark');
+    m.innerHTML = '<svg width="' + vw + '" height="' + vh + '" viewBox="0 0 ' + vw + ' ' + vh + '" aria-hidden="true"><path d="' + mark + '"/></svg>';
+    // the mark is Quark Blush or CryoGlow at random, but never the same colour three times running
+    var hist = '';
+    try { hist = sessionStorage.getItem('pt-mark-hist') || ''; } catch (e) {}
+    var cryo = Math.random() < 0.5;
+    if (hist === 'bb') cryo = true; else if (hist === 'cc') cryo = false;
+    try { sessionStorage.setItem('pt-mark-hist', (hist + (cryo ? 'c' : 'b')).slice(-2)); } catch (e) {}
+    if (cryo) m.classList.add('is-cryo');
+    m.style.transformOrigin = cx + 'px ' + cy + 'px';
+    m.animate([
+      { transform: 'scale(.9)', opacity: 0 },
+      { transform: 'scale(1.06)', opacity: cryo ? 0.8 : 0.55, offset: 0.3 },   // the paler CryoGlow needs more to show over the cyan heroes
+      { transform: 'scale(1.16)', opacity: 0 }
+    ], { duration: 420, easing: 'ease-out', fill: 'forwards' });
+    return m;
+  }
+  // pressing the link of the page you are on, at its top or bottom: nothing to go to, so the mark just pulses
+  var nodT = 0;
+  function nod() {
+    if (busy) return;
+    document.querySelectorAll('.pt-mark').forEach(function (el) { el.remove(); });
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var sc = Math.min(vh * 0.62 / MARK_H, vw * 0.55 / MARK_W);
+    var m = pulseMark(markPath(vw / 2, vh / 2, sc), vw, vh, vw / 2, vh / 2);
+    clearTimeout(nodT); nodT = setTimeout(function () { if (!busy) m.remove(); }, 500);
+  }
+
   function leave(href, pop) {
     if (busy) return; busy = true;
     var to = pageIndex(new URL(href, location.href)), from = pageIndex({ pathname: shownPath });
@@ -553,17 +583,7 @@ function pageNav() {
       c.tile.style.visibility = '';
     });
     body.style.visibility = 'hidden';
-    var m = layer('pt-mark');
-    m.innerHTML = '<svg width="' + vw + '" height="' + vh + '" viewBox="0 0 ' + vw + ' ' + vh + '" aria-hidden="true"><path d="' + mark + '"/></svg>';
-    // the mark is Quark Blush or CryoGlow at random, but never the same colour three switches running
-    // (the last two colours are kept for the visit, since each switch loads a new page)
-    var hist = '';
-    try { hist = sessionStorage.getItem('pt-mark-hist') || ''; } catch (e) {}
-    var cryo = Math.random() < 0.5;
-    if (hist === 'bb') cryo = true; else if (hist === 'cc') cryo = false;
-    try { sessionStorage.setItem('pt-mark-hist', (hist + (cryo ? 'c' : 'b')).slice(-2)); } catch (e) {}
-    if (cryo) m.classList.add('is-cryo');
-    m.style.transformOrigin = cx + 'px ' + cy + 'px';
+    pulseMark(mark, vw, vh, cx, cy);
 
     // the fissure opens from a sliver to the full mark (each frame redraws the outline of the two copies' cut-out)
     var FD = 220, f0 = performance.now();
@@ -575,11 +595,6 @@ function pageNav() {
     })(f0);
     // over it, a see-through Quark Blush mark pulses once and fades
     var MD = 420;
-    m.animate([
-      { transform: 'scale(.9)', opacity: 0 },
-      { transform: 'scale(1.06)', opacity: cryo ? 0.8 : 0.55, offset: 0.3 },   // the paler CryoGlow needs more to show over the cyan heroes
-      { transform: 'scale(1.16)', opacity: 0 }
-    ], { duration: MD, easing: 'ease-out', fill: 'forwards' });
     // then the sides part along the seam: the left goes left and a little down, the right right and a little up,
     // each turning like a card (outer edge away going forward, toward you going back)
     var SD = 460, SDEL = 230, reach = vw / 2 + MARK_K * vh / 2;
@@ -733,7 +748,11 @@ function pageNav() {
     var same = e.target.closest && e.target.closest('a[href]');
     if (same && !same.hash && same.getAttribute('href').charAt(0) !== '#' && (!same.target || same.target === '_self') &&
         same.protocol === location.protocol && same.host === location.host && samePath(same.pathname) === samePath(location.pathname)) {
-      e.preventDefault(); window.scrollTo({ top: 0 }); return;
+      e.preventDefault();
+      // already at the top or the bottom of the page: the mark pulses; anywhere else, go to the top
+      var y = window.scrollY, end = document.documentElement.scrollHeight - window.innerHeight;
+      if (y < 8 || y > end - 8) nod(); else window.scrollTo({ top: 0 });
+      return;
     }
     var href = pageLink(e.target); if (!href) return;
     e.preventDefault();
