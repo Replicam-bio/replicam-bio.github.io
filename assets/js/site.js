@@ -21,6 +21,7 @@ function bootPage() { pageNav(); pageTeam(); pagePanels(); }
 // so they are complete by the time you reach them. Not in the page-switch preview, which only shows the top.
 function pagePanels() {
   if (document.documentElement.classList.contains('pt-preview')) return;
+  if (navigator.connection && navigator.connection.saveData) return;     // the visitor asked to save data
   var imgs = document.querySelectorAll('.panel-media img[loading="lazy"]');
   if (!imgs.length) return;
   setTimeout(function () {
@@ -342,9 +343,11 @@ function pageNav() {
   // the animation its content replaces this page's; the address, title and history are updated as a page
   // load would. Safari then shows no loading bar and keeps its toolbar colour. Anything unexpected (an error,
   // a page that isn't one of ours, a slow network) falls back to an ordinary page load.
-  var docs = {};
+  var docs = {}, docT = {};
   function fetchPage(href) {
     var k = previewUrl(href.split('#')[0]);       // the address the preview frame loads: one download serves both
+    if (docs[k] && Date.now() - docT[k] > 600000) delete docs[k];   // kept 10 minutes, like the site's own cache
+    if (!docs[k]) docT[k] = Date.now();
     if (!docs[k]) docs[k] = fetch(k, { credentials: 'same-origin' }).then(function (r) {
       if (!r.ok || !/text\/html/.test(r.headers.get('content-type') || '')) throw new Error('not a page');
       return r.text();
@@ -361,7 +364,7 @@ function pageNav() {
   }
   saveY();
   var saveT = 0;
-  window.addEventListener('scroll', function () { if (!busy) { clearTimeout(saveT); saveT = setTimeout(saveY, 250); } }, { passive: true });
+  window.addEventListener('scroll', function () { if (!busy) { clearTimeout(saveT); saveT = setTimeout(saveY, 400); } }, { passive: true });
   window.addEventListener('popstate', function (e) {
     if (samePath(location.pathname) === samePath(shownPath)) return;         // only the #part changed: the browser scrolls
     if (busy) { location.reload(); return; }
@@ -880,7 +883,7 @@ function pageTeam() {
   }
   function open(card) {
     stopAll();
-    var vh = window.innerHeight, y0 = window.scrollY;
+    var y0 = window.scrollY;
 
     if (openCard && rowEnd(openCard) === rowEnd(card)) {             // same row: resize to the new bio
       var hA = panel.getBoundingClientRect().height;

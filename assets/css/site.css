@@ -197,19 +197,9 @@ main:focus { outline: none; }   /* after a page change, focus moves to the new p
 .grid { display: grid; gap: 16px; }
 .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.stat {
-  background: var(--grey-1); border-radius: var(--radius); padding: 28px;
-  min-height: 310px; display: flex; flex-direction: column; gap: 14px;
-}
-.stat-label { font-size: clamp(20px, 1.8vw, 26px); font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }   /* the card's heading: what the number is about */
-.stat-bar { width: 48px; height: 4px; background: var(--blush); }
-.stat-bar.cryo { background: var(--cryo); }
-.stat-value { margin-top: auto; font-size: clamp(64px, 6vw, 88px); line-height: 1; font-weight: 500; letter-spacing: -0.04em; }
-.stat p { font-size: 14px; color: var(--grey-3); }
 
 /* ---------- Process steps (technology) ---------- */
 .step { border-top: 1px solid var(--line-dark); padding-top: 22px; }
-.step-num { font-size: 13px; font-weight: 600; color: var(--cryo); letter-spacing: .08em; }
 .step h3 { margin: 14px 0 16px; }
 .step ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .step li { position: relative; padding-left: 18px; font-size: 15px; color: #DADADA; }
@@ -272,7 +262,6 @@ main:focus { outline: none; }   /* after a page change, focus moves to the new p
 }
 @media (max-width: 560px) {
   .grid-4 { grid-template-columns: minmax(0, 1fr); }
-  .stat { min-height: 0; }
   .nav-logo img, .nav-symbol img { height: 26px; }
 }
 
@@ -451,9 +440,6 @@ button.member:hover .member-more { background: #3A3A3A; }
 .spec-list.is-light li { color: var(--grey-3); font-size: 15px; }
 .spec-list.is-light li::before { background: var(--blush); }
 .spec-list.is-light strong { color: var(--ink); }
-.product .panel-title { font-size: clamp(44px, 5.4vw, 80px); }
-.product .panel-card { width: 420px; }
-@media (max-width: 900px) { .product .panel-card { width: 100%; } }
 
 /* ---------- Section spacing: two related sections closer together ---------- */
 .section.section-tight-b { padding-bottom: clamp(32px, 4vw, 56px); }
@@ -505,14 +491,12 @@ html.has-dock .footer > span { margin-left: auto; }
 .ph p { margin: 0; font-size: 15px; line-height: 1.5; }
 .ph-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8A8A8A; }
 .ph-tag::before { content: ""; width: 6px; height: 6px; border: 1.5px dashed currentColor; flex: none; }
-.ph-tag-hero { color: #9A9A9A; margin-bottom: 18px; }
 .ph-list { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 10px; font-size: 15px; }
 .ph-list ul { margin: 4px 0 0; padding-left: 18px; color: #8A8A8A; font-size: 14px; }
 .ph-video { aspect-ratio: 16 / 9; width: 100%; align-items: center; justify-content: center; text-align: center; gap: 12px;
   background: #171717; color: #BDBDBD; border-color: rgba(255,255,255,.25); }
 .ph-play { width: 72px; height: 72px; border-radius: 50%; border: 1.5px dashed rgba(255,255,255,.45); position: relative; margin-bottom: 6px; }
 .ph-play::after { content: ""; position: absolute; left: 29px; top: 23px; border-style: solid; border-width: 13px 0 13px 21px; border-color: transparent transparent transparent rgba(255,255,255,.55); }
-.ph-image { aspect-ratio: 16 / 10; width: 100%; align-items: center; justify-content: center; }
 .ph-logo { min-height: 96px; align-items: center; justify-content: center; flex: 1 1 160px; }
 .ph-photo { border: 1.5px dashed rgba(120,120,120,.5); background: rgba(120,120,120,.05); display: flex; align-items: center; justify-content: center; }
 .btn.is-disabled { opacity: .45; cursor: default; pointer-events: none; }
