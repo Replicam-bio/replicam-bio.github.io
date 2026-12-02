@@ -222,9 +222,8 @@ function pageNav() {
       return out;
     }
     function beamUp(echo) {
-      // on phones the leaving bar scrolls away with the page, so the new one starts appearing sooner than on a
-      // desktop, though still a moment after the old one begins to dissolve
-      var OUT = [0, 500], IN = phone() ? [180, 880] : [380, 1000];
+      // the same timing on every screen
+      var OUT = [0, 500], IN = [380, 1000];
       // the sparkles at the destination carry on for half a second after the bar has arrived
       var SPARK = [IN[0], IN[0] + 0.8 * (IN[1] - IN[0]) + 500], T = SPARK[1];
       var col = Math.random() < 0.5 ? [142, 238, 255] : [253, 146, 163];   // CryoGlow or Quark Blush, at random
@@ -253,8 +252,8 @@ function pageNav() {
       ], { duration: OUT[1] - OUT[0], easing: 'ease-in', fill: 'forwards' });
       var aIn = nav.animate([
         { opacity: 0, filter: 'brightness(2.2) blur(3px)' },
-        { opacity: 0, filter: 'brightness(2.2) blur(3px)', offset: phone() ? 0.08 : 0.2 },
-        { opacity: 1, filter: 'brightness(1.5) blur(0px)', offset: phone() ? 0.55 : 0.75 },
+        { opacity: 0, filter: 'brightness(2.2) blur(3px)', offset: 0.2 },
+        { opacity: 1, filter: 'brightness(1.5) blur(0px)', offset: 0.75 },
         { opacity: 1, filter: 'brightness(1) blur(0px)' }
       ], { duration: IN[1] - IN[0], delay: IN[0], easing: 'ease-out', fill: 'backwards' });
       var t0 = performance.now(), raf = 0, done = false;
