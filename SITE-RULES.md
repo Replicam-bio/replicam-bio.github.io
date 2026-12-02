@@ -84,6 +84,7 @@ Posts are copied from Replicam's LinkedIn page into `news.html` (the News page) 
 - Never commit passwords, keys or tokens. The repo is public.
 - No third-party scripts, cookies, analytics or embedded forms without an explicit decision.
 - Scripts must only handle the site's own content. Never write text from the address bar or any outside source into the page.
+- The arrow after a link to another site is `<span class="arr" aria-hidden="true"></span>`, never the ↗ character (iPhones draw it as an emoji).
 - Links to other sites open in the same tab and carry `rel="noopener"`.
 - HTTPS only. Every address in the site must start with `https://` or be relative.
 

@@ -73,6 +73,11 @@ main:focus { outline: none; }   /* after a page change, focus moves to the new p
 .btn-ink { background: var(--ink); color: var(--white); }
 .btn-ink:hover { background: #333; }
 .btn-block { width: 100%; }
+/* the "opens another site" arrow, drawn (not the ↗ character, which iPhones show as a thick emoji button) */
+.arr { display: inline-block; width: .62em; height: .62em; margin-left: .45em; flex: none; vertical-align: .02em; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 8.5 8.5 1.5M3 1.5h5.5V7'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 8.5 8.5 1.5M3 1.5h5.5V7'/%3E%3C/svg%3E") center / contain no-repeat; }
+.btn .arr, .chip .arr { margin-left: -2px; }   /* buttons and chips already space their parts */
 
 /* ---------- Navigation ---------- */
 .nav {
