@@ -222,8 +222,9 @@ function pageNav() {
       return out;
     }
     function beamUp(echo) {
-      // on phones the leaving bar scrolls away with the page, so the new one starts appearing almost at once
-      var T = 1000, OUT = [0, 500], IN = phone() ? [60, 760] : [380, 1000];
+      // on phones the leaving bar scrolls away with the page, so the new one starts appearing sooner than on a
+      // desktop, though still a moment after the old one begins to dissolve
+      var T = 1000, OUT = [0, 500], IN = phone() ? [180, 880] : [380, 1000];
       var col = Math.random() < 0.5 ? [142, 238, 255] : [253, 146, 163];   // CryoGlow or Quark Blush, at random
       var cv = document.createElement('canvas'); cv.className = 'nav-beam'; cv.setAttribute('aria-hidden', 'true');
       document.body.appendChild(cv);
@@ -244,7 +245,7 @@ function pageNav() {
       ], { duration: OUT[1] - OUT[0], easing: 'ease-in', fill: 'forwards' });
       var aIn = nav.animate([
         { opacity: 0, filter: 'brightness(2.2) blur(3px)' },
-        { opacity: 0, filter: 'brightness(2.2) blur(3px)', offset: phone() ? 0.05 : 0.2 },
+        { opacity: 0, filter: 'brightness(2.2) blur(3px)', offset: phone() ? 0.08 : 0.2 },
         { opacity: 1, filter: 'brightness(1.5) blur(0px)', offset: phone() ? 0.55 : 0.75 },
         { opacity: 1, filter: 'brightness(1) blur(0px)' }
       ], { duration: IN[1] - IN[0], delay: IN[0], easing: 'ease-out', fill: 'backwards' });
