@@ -112,8 +112,12 @@ function pageNav() {
           if (isSymbol && logoImgBefore) {            // logo flies from its corner into the capsule, fully opaque:
             var si = u.querySelector('img').getBoundingClientRect();   // it starts on the corner logo's exact pixels
             // overlap for exactly one painted frame (both logos on identical pixels), so the hand-off is never blank
-            logo.style.visibility = 'visible';
-            requestAnimationFrame(function () { requestAnimationFrame(function () { logo.style.visibility = ''; }); });
+            // (not when the bar is also changing place: the corner logo is then somewhere else already, and
+            // showing it for a frame made the logo flash at the wrong spot)
+            if (!move) {
+              logo.style.visibility = 'visible';
+              requestAnimationFrame(function () { requestAnimationFrame(function () { logo.style.visibility = ''; }); });
+            }
             play(u, [
               { transform: 'translate(' + (logoImgBefore.left - si.left) + 'px,' + (logoImgBefore.top - si.top) + 'px)' },
               { transform: 'none' }
