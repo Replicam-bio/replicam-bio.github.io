@@ -166,10 +166,10 @@ function pageNav() {
         if (pos === 'dock' ? st < vh + 24 : st + slot.offsetHeight < vh - 8) return 'dock';
       }
       if (!phone()) return 'top';
-      // phones: down to the bottom after the hero (like the desktop compact bar); back into the page only once
-      // the top of the page, where the bar lives, is in view again
-      if (pos === 'float' || pos === 'dock') return y < 64 ? 'top' : 'float';
-      return y > threshold() ? 'float' : 'top';
+      // phones: down to the bottom as soon as the bar at the top starts to scroll away, so there is always a bar
+      // on screen (the leaving one shimmers out while still partly visible); back into the page at the very top
+      if (pos === 'float' || pos === 'dock') return y < 12 ? 'top' : 'float';
+      return y > 32 ? 'float' : 'top';
     }
     function place(p) {
       nav.classList.toggle('is-docked', p === 'dock');
@@ -222,7 +222,8 @@ function pageNav() {
       return out;
     }
     function beamUp(echo) {
-      var T = 1000, OUT = [0, 500], IN = [380, 1000];
+      // on phones the leaving bar scrolls away with the page, so the new one starts appearing almost at once
+      var T = 1000, OUT = [0, 500], IN = phone() ? [60, 760] : [380, 1000];
       var col = Math.random() < 0.5 ? [142, 238, 255] : [253, 146, 163];   // CryoGlow or Quark Blush, at random
       var cv = document.createElement('canvas'); cv.className = 'nav-beam'; cv.setAttribute('aria-hidden', 'true');
       document.body.appendChild(cv);
@@ -243,8 +244,8 @@ function pageNav() {
       ], { duration: OUT[1] - OUT[0], easing: 'ease-in', fill: 'forwards' });
       var aIn = nav.animate([
         { opacity: 0, filter: 'brightness(2.2) blur(3px)' },
-        { opacity: 0, filter: 'brightness(2.2) blur(3px)', offset: 0.2 },
-        { opacity: 1, filter: 'brightness(1.5) blur(0px)', offset: 0.75 },
+        { opacity: 0, filter: 'brightness(2.2) blur(3px)', offset: phone() ? 0.05 : 0.2 },
+        { opacity: 1, filter: 'brightness(1.5) blur(0px)', offset: phone() ? 0.55 : 0.75 },
         { opacity: 1, filter: 'brightness(1) blur(0px)' }
       ], { duration: IN[1] - IN[0], delay: IN[0], easing: 'ease-out', fill: 'backwards' });
       var t0 = performance.now(), raf = 0, done = false;
