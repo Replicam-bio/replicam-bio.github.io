@@ -137,12 +137,14 @@ function pageNav() {
       foot.insertBefore(slot, foot.firstChild);
       document.documentElement.classList.add('has-dock');
     }
-    function slotTop() { return slot.getBoundingClientRect().top + window.scrollY; }
+    // from layout offsets, not measured on screen: an arriving page is still scaled down, and a measured
+    // position would be scaled too (a bar docked on arrival, after Back, would sit in the wrong place)
+    function slotTop() { for (var t = 0, n = slot; n && n !== document.body; n = n.offsetParent) t += n.offsetTop; return t; }
     function wantPos() {
       var y = window.scrollY, vh = window.innerHeight;
       if (slot) {                                                  // in: the slot is fully in view; out: it has left it
-        var r = slot.getBoundingClientRect();
-        if (pos === 'dock' ? r.top < vh + 24 : r.bottom < vh - 8) return 'dock';
+        var st = slotTop() - y;
+        if (pos === 'dock' ? st < vh + 24 : st + slot.offsetHeight < vh - 8) return 'dock';
       }
       if (!phone()) return 'top';
       // phones: down to the bottom after the hero (like the desktop compact bar); back into the page only once
@@ -257,8 +259,10 @@ function pageNav() {
         raf = requestAnimationFrame(frame);
       }
       raf = requestAnimationFrame(frame);
+      // frames stop while the tab is in the background: a timer makes sure the effect's pieces never stay behind
+      var late = setTimeout(function () { stop(); }, T + 400);
       function stop() {
-        if (done) return; done = true; cancelAnimationFrame(raf);
+        if (done) return; done = true; cancelAnimationFrame(raf); clearTimeout(late);
         aOut.cancel(); aIn.cancel(); echo.remove(); cv.remove();
         if (beam && beam.stop === stop) beam = null;
       }
@@ -323,7 +327,7 @@ function pageNav() {
   // a page that isn't one of ours, a slow network) falls back to an ordinary page load.
   var docs = {};
   function fetchPage(href) {
-    var k = href.split('#')[0];
+    var k = previewUrl(href.split('#')[0]);       // the address the preview frame loads: one download serves both
     if (!docs[k]) docs[k] = fetch(k, { credentials: 'same-origin' }).then(function (r) {
       if (!r.ok || !/text\/html/.test(r.headers.get('content-type') || '')) throw new Error('not a page');
       return r.text();
@@ -611,11 +615,12 @@ function pageNav() {
     fetchPage(href).then(function (html) {
       if (settled) return; settled = true; clearTimeout(slow);
       var doc = new DOMParser().parseFromString(html, 'text/html');
-      if (!doc.querySelector('main') || !doc.querySelector('.nav')) { settled = false; load(); return; }
+      // not one of our pages, or a page from a newer version of the site than the scripts running here: load it properly
+      var mine = document.querySelector('script[src*="site.js"]'), theirs = doc.querySelector('script[src*="site.js"]');
+      if (!doc.querySelector('main') || !doc.querySelector('.nav') || !mine || !theirs || mine.getAttribute('src') !== theirs.getAttribute('src')) { settled = false; load(); return; }
       if (!pop) { saveY(); history.pushState({ rc: 1, y: 0 }, '', href); }
       try {
-        swapIn(doc);
-        window.scrollTo({ top: pop ? pop.y || 0 : 0, behavior: 'instant' });   // not smooth (the page's default): the new page starts in place
+        swapIn(doc, pop ? pop.y || 0 : 0);
         enter();
       } catch (e) {                              // half-swapped: start this page afresh
         location.reload();
@@ -624,7 +629,7 @@ function pageNav() {
   }
 
   // put the fetched page's content in place of this one's
-  function swapIn(doc) {
+  function swapIn(doc, y) {
     // the flown-away copies of the old page go first: the new page's scripts must only find the new page
     document.querySelectorAll('.pt-tile, .pt-mark').forEach(function (el) { el.remove(); });
     if (prep) { prep.dead = true; prep.mo.disconnect(); clearTimeout(prep.timer); prep = null; }
@@ -644,11 +649,16 @@ function pageNav() {
     Array.prototype.forEach.call(doc.body.childNodes, function (n) { body.appendChild(document.importNode(n, true)); });
     shownPath = location.pathname;
     nav = document.querySelector('.nav');
+    // in place before the page's scripts start, and not smoothly (the page's default): the menu bar then sets
+    // itself up for where the page is, with nothing to animate on arrival
+    var target = y ? null : hashTarget();        // Back and Forward return to where you were instead
+    if (target) for (y = 0; target && target !== body; target = target.offsetParent) y += target.offsetTop;
+    window.scrollTo({ top: y, behavior: 'instant' });
     // scripts copied into a page don't run: run the page's own ones (not site.js, which is this file)
     var startHero = false;
     Array.prototype.slice.call(body.querySelectorAll('script')).forEach(function (old) {
       var src = old.getAttribute('src') || '';
-      if (/site\.js/.test(src)) { old.remove(); return; }
+      if (/site\.js/.test(src)) { return; }      // this file, already running: its tag stays, as the page's version mark
       if (/hero-organoid\.js/.test(src) && window.ReplicamHero) { old.remove(); startHero = true; return; }
       var s = document.createElement('script');
       Array.prototype.forEach.call(old.attributes, function (a) { s.setAttribute(a.name, a.value); });

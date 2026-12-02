@@ -65,6 +65,7 @@ Posts are copied from Replicam's LinkedIn page into `news.html` (the News page) 
 - The organoid hero pictures are WebP in two sizes: full size for desktop and a 960 px wide `-960` version for screens up to 600 px. If a hero picture is replaced, make both sizes, and keep the `data-aspect` value on the page equal to the picture's width divided by its height.
 - The original `.jpg` hero files stay in the repo. They are the source for the WebP files.
 - Give every picture a `width` and `height`. Add `loading="lazy"` to pictures below the first screen. Hero pictures load first (`fetchpriority="high"`).
+- Photos, renders and diagrams on the pages are WebP (quality about 74 for photos, 80 for diagrams). Add new ones as WebP. The originals of converted pictures are kept outside the repo in `redesign/_unused/img-originals/`.
 - Keep new pictures under about 200 KB where possible.
 - Every picture needs `alt` text, or `alt=""` if it is decoration.
 
