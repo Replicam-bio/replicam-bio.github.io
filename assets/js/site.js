@@ -405,7 +405,7 @@ function pageNav() {
     // CSS, not measured: an arriving page is still scaled down here, and a measured position would be scaled too,
     // so the bar would jump when the page reached full size
     var t = nav.classList.contains('is-bottom')
-      ? window.innerHeight - nav.offsetHeight - (parseFloat(getComputedStyle(nav).bottom) || 12)
+      ? window.innerHeight - nav.offsetHeight - (parseFloat(getComputedStyle(nav).bottom) || 18)
       : 16;
     nav.style.position = 'absolute'; nav.style.top = (window.scrollY + t) + 'px'; nav.style.bottom = 'auto';
   }
