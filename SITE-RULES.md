@@ -8,7 +8,7 @@ These are the rules to follow whenever the site is changed. They record the deci
 - It is published by GitHub Pages from the `main` branch of `Replicam-bio/replicam-bio.github.io`, at https://replicam-bio.github.io/. A push to `main` goes live within a minute or two.
 - Pages: `index.html` (Home), `products.html`, `technology.html`, `research.html` (Research), `news.html` (News), `team.html`. `about.html` and `contact.html` only redirect to the Team page; `articles.html` and `blog.html` (the old names of Research and News) redirect to their new names. `404.html` is the "page not found" page.
 - The menu order is fixed: Home, Products, Technology, Research, News, Team, then the pink "Contact" button. The same links are in the footer. If a page is added, add it to the menu and footer on every page, to `ORDER` in `assets/js/site.js`, and to `sitemap.xml`.
-- "Contact us" is a `mailto:info@replicam.bio` link. There is no contact form.
+- The pink "Contact" button is a `mailto:info@replicam.bio` link. There is no contact form.
 
 ## 2. Before every push
 
@@ -78,7 +78,7 @@ Posts are copied from Replicam's LinkedIn page into `news.html` (the News page) 
 - The small salmon square in the menu marks the current page.
 - Desktop (wider than 1100 px): the menu bar is pinned at the top and shrinks to a compact bar after the hero: frosted glass at 50% with see-through buttons, and a shadow drawn only around it (an outer `box-shadow`, never `filter: drop-shadow`, which would show through the glass).
 - Phones and tablets (up to 1100 px): the opposite. At the top the full bar is part of the page and scrolls away with it. As soon as it starts to scroll away (while still partly visible), the compact bar materialises at the bottom of the screen (within reach of a thumb, clear of the iPhone home indicator) and always stays visible; its menu opens upward. It returns into the page when you are back at the very top.
-- When the footer comes into view, the full bar takes the place of the footer's logo, page links and Contact button (the copyright line stays). The slot is added by `site.js`; the footer's own links stay in the HTML for visitors without scripts.
+- When the footer comes into view, the full bar takes the place of the footer's logo, page links and Contact button (the copyright line stays). The slot is added by `site.js`, and the docked bar replaces the footer's own logo, page links and Contact button for visitors with scripts. Those footer links stay in the HTML for visitors without scripts.
 - Moving between places uses a transporter effect: the bar shimmers away and materialises at the other end, where the sparkles linger for half a second after it has arrived, in CryoGlow or Quark Blush at random. On phones, between the bottom of the screen and the footer (which are next to each other) it moves down and grows instead. Reduced motion: a quick fade. (Flying across the page was removed on 1 December 2026.)
 
 ## 9. Security and privacy
